@@ -431,6 +431,8 @@ Example `Tue, 15 Nov 1994 08:12:31 GMT`
 
 ### RFC 2822
 
+Example `Tue, 15 Nov 1994 08:12:31 -0500`
+
 ### Also see
 
 * [RFC 822 - Date and time specification](https://datatracker.ietf.org/doc/html/rfc822#section-5)

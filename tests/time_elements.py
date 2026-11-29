@@ -419,6 +419,167 @@ class TimeElementsTest(unittest.TestCase):
                 "Sun, 20 Jun 1982 XX:XX:XX XXX"
             )
 
+    def testCopyDateTimeFromStringRFC2822(self):
+        """Tests the _CopyDateTimeFromStringRFC2822 function."""
+        time_elements_object = time_elements.TimeElements()
+
+        expected_date_dict = {
+            "year": 1982,
+            "month": 6,
+            "day_of_month": 20,
+            "hours": 11,
+            "minutes": 57,
+            "seconds": 9,
+            "time_zone_offset": 0,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 20 Jun 1982 11:57:09 +0000"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "20 Jun 1982 11:57:09 +0000"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun,20 Jun 1982 11:57:09 GMT"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 20  Jun\r\n 1982\t11:57:09 +0000"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        expected_date_dict = {
+            "year": 1982,
+            "month": 6,
+            "day_of_month": 20,
+            "hours": 11,
+            "minutes": 57,
+            "time_zone_offset": 0,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "20 Jun 1982 11:57 +0000"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        expected_date_dict = {
+            "year": 1982,
+            "month": 6,
+            "day_of_month": 20,
+            "hours": 11,
+            "minutes": 57,
+            "seconds": 9,
+            "time_zone_offset": 120,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 20 Jun 1982 11:57:09 +0200 (CEST)"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        expected_date_dict = {
+            "year": 1982,
+            "month": 6,
+            "day_of_month": 20,
+            "hours": 11,
+            "minutes": 57,
+            "seconds": 9,
+            "time_zone_offset": -300,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 20 Jun 1982 11:57:09 -0500"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 20 Jun 1982 11:57:09 EST"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 20 Jun 82 11:57:09 -0500"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 20 Jun 082 11:57:09 -0500"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        expected_date_dict = {
+            "year": 2008,
+            "month": 6,
+            "day_of_month": 1,
+            "hours": 11,
+            "minutes": 57,
+            "seconds": 9,
+            "time_zone_offset": -300,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+            "Sun, 1 Jun 08 11:57:09 -0500"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(None)
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 Jun 1982 11:57:09 +0000 BOGUS"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 Jun 1982 11:57:09"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 Jun 1982 11:57:09 +0000 CEST)"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "XXX, 20 Jun 1982 11:57:09 +0000"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, XX Jun 1982 11:57:09 +0000"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, +2 Jun 1982 11:57:09 +0000"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 XXX 1982 11:57:09 +0000"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 Jun XXXX 11:57:09 +0000"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 Jun 2 11:57:09 +0000"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 Jun 1982 XX:XX:XX +0000"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, 20 Jun 1982 11:57:09 XXX"
+            )
+
     # TODO: add tests for _CopyFromDateTimeValues
 
     def testCopyTimeFromStringISO8601(self):
@@ -844,6 +1005,18 @@ class TimeElementsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 393422229)
         self.assertEqual(time_elements_object._time_zone_offset, 0)
+
+    def testCopyFromStringRFC2822(self):
+        """Tests the CopyFromStringRFC2822 function."""
+        time_elements_object = time_elements.TimeElements()
+
+        expected_time_elements_tuple = (1982, 6, 20, 11, 57, 9)
+        time_elements_object.CopyFromStringRFC2822("Sun, 20 Jun 1982 11:57:09 -0500")
+        self.assertEqual(
+            time_elements_object._time_elements_tuple, expected_time_elements_tuple
+        )
+        self.assertEqual(time_elements_object._number_of_seconds, 393422229)
+        self.assertEqual(time_elements_object._time_zone_offset, -300)
 
     def testCopyFromStringTuple(self):
         """Tests the CopyFromStringTuple function."""

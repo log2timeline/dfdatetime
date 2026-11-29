@@ -417,6 +417,10 @@ An empty (or unset) SYSTEMTIME can be represented by 16x 0-byte values.
 
 ## Time element strings
 
+### C ctime
+
+Example `Tue Nov 15 08:12:31 1994`
+
 ### ISO 8601 / RFC 3339
 
 Example `2020-05-31T00:00:47.044800+00:00`
@@ -437,6 +441,7 @@ Example `Tue, 15 Nov 1994 08:12:31 GMT`
 * [RFC 1123 - RFC-822 date and time specification](https://datatracker.ietf.org/doc/html/rfc1123#section-5)
 * [RFC 2822 - Date and time specification](https://datatracker.ietf.org/doc/html/rfc2822#section-3.3)
 * [RFC 3339 - Internet date/time format](https://datatracker.ietf.org/doc/html/rfc3339#section-5.6)
+* [The GNU C Library - Formatting Calendar Time](https://www.gnu.org/software/libc/manual/html_node/Formatting-Calendar-Time.html)
 
 ## UUID version 1 time
 ### Characteristics

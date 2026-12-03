@@ -156,7 +156,7 @@ Storage granularity | 2-second intervals
 Time zone | externally represented, typically local time
 
 Sometimes 2099-12-31 23:59:58 is defined as the upper bound of DOS date and
-time. Also see: [Time formatting and storage bugs - Year 2100](https://en.wikipedia.org/wiki/Time_formatting_and_storage_bugs#Year_2100)
+time. Also see: [Time formatting and storage bugs - Year 2100](https://en.wikipedia.org/wiki/Time_formatting_and_storage_bugs#2100)
 
 ### Format
 

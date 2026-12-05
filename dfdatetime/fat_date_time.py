@@ -160,11 +160,17 @@ class FATDateTime(interface.DateTimeValues):
         if year < 1980 or year > (1980 + 0x7F):
             raise ValueError(f"Year value not supported: {year!s}.")
 
-        self._normalized_timestamp = None
-        self._number_of_seconds = self._GetNumberOfSecondsFromElements(
+        number_of_seconds = self._GetNumberOfSecondsFromElements(
             year, month, day_of_month, hours, minutes, seconds
         )
-        self._number_of_seconds -= self._FAT_DATE_TO_POSIX_BASE
+        number_of_seconds -= self._FAT_DATE_TO_POSIX_BASE
+
+        fat_date = day_of_month | (month << 5) | ((year - 1980) << 9)
+        fat_time = (seconds // 2) | (minutes << 5) | (hours << 11)
+
+        self._fat_date_time = (fat_time << 16) | fat_date
+        self._normalized_timestamp = None
+        self._number_of_seconds = number_of_seconds
         self._time_zone_offset = time_zone_offset
 
     def CopyToDateTimeString(self):

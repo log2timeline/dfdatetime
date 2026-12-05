@@ -116,6 +116,131 @@ class TimeElementsTest(unittest.TestCase):
         normalized_timestamp = time_elements_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
 
+    def testCopyDateTimeFromStringCtime(self):
+        """Tests the _CopyDateTimeFromStringCtime function."""
+        time_elements_object = time_elements.TimeElements()
+
+        expected_date_dict = {
+            "year": 1994,
+            "month": 11,
+            "day_of_month": 15,
+            "hours": 8,
+            "minutes": 12,
+            "seconds": 31,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringCtime(
+            "Tue Nov 15 08:12:31 1994"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        expected_date_dict = {
+            "year": 1994,
+            "month": 11,
+            "day_of_month": 5,
+            "hours": 8,
+            "minutes": 12,
+            "seconds": 31,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringCtime(
+            "Sat Nov  5 08:12:31 1994"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        date_dict = time_elements_object._CopyDateTimeFromStringCtime(
+            "Sat Nov 05 08:12:31 1994"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        expected_date_dict = {
+            "year": 1969,
+            "month": 7,
+            "day_of_month": 20,
+            "hours": 20,
+            "minutes": 17,
+            "seconds": 40,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringCtime(
+            "Sun Jul 20 20:17:40 1969"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        expected_date_dict = {
+            "year": 2000,
+            "month": 2,
+            "day_of_month": 29,
+            "hours": 0,
+            "minutes": 0,
+            "seconds": 0,
+        }
+        date_dict = time_elements_object._CopyDateTimeFromStringCtime(
+            "Tue Feb 29 00:00:00 2000"
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(None)
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue Nov 15 08:12:31 1994\n"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime("Sat Nov 5 08:12:31 1994")
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime("Tue, Nov 15 08:12:31 94")
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "XXX Nov 15 08:12:31 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Wed Nov 15 08:12:31 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue XXX 15 08:12:31 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue Nov XX 08:12:31 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue Nov 00 08:12:31 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue Nov 15 XX:XX:XX 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue Nov 15 08.12.31 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue Nov 15 24:12:31 1994"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Tue Nov 15 08:12:31 XXXX"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringCtime(
+                "Thu Feb 29 00:00:00 2001"
+            )
+
     def testCopyDateTimeFromStringISO8601(self):
         """Tests the _CopyDateTimeFromStringISO8601 function."""
         time_elements_object = time_elements.TimeElements()
@@ -723,6 +848,21 @@ class TimeElementsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, -11644387200)
         self.assertEqual(time_elements_object._time_zone_offset, None)
+
+    def testCopyFromStringCtime(self):
+        """Tests the CopyFromStringCtime function."""
+        time_elements_object = time_elements.TimeElements()
+
+        expected_time_elements_tuple = (1982, 6, 20, 11, 57, 9)
+        time_elements_object.CopyFromStringCtime("Sun Jun 20 11:57:09 1982")
+        self.assertEqual(
+            time_elements_object._time_elements_tuple, expected_time_elements_tuple
+        )
+        self.assertEqual(time_elements_object._number_of_seconds, 393422229)
+        self.assertIsNone(time_elements_object._time_zone_offset)
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringCtime("Mon Jun 20 11:57:09 1982")
 
     def testCopyFromStringISO8601(self):
         """Tests the CopyFromStringISO8601 function."""

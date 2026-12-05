@@ -18,6 +18,10 @@ class TimeElements(interface.DateTimeValues):
       is_local_time (bool): True if the date and time value is in local time.
     """
 
+    # The C (POSIX) locale abbreviated weekday names, where the index represents
+    # the number of days since Sunday.
+    _CTIME_WEEKDAYS = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
     # Maps the RFC 822, RFC 1123 and RFC 2822 definitions to their corresponding
     # integer values.
     _RFC_MONTH_MAPPINGS = {
@@ -142,6 +146,100 @@ class TimeElements(interface.DateTimeValues):
                     self._normalized_timestamp -= self._time_zone_offset * 60
 
         return self._normalized_timestamp
+
+    def _CopyDateTimeFromStringCtime(self, time_string):
+        """Copies a date and time from a C ctime (or asctime) date and time string.
+
+        Args:
+          time_string (str): date and time value formatted as:
+              DAY MONTH DD hh:mm:ss YYYY
+
+              Where weekday (DAY) and month (MONTH) are the C locale
+              abbreviations and day of month (DD) consists of 2 characters,
+              where a single digit day of month is padded with a space or a 0.
+
+        Returns:
+          dict[str, int]: date and time values, such as year, month, day of month,
+              hours, minutes, seconds.
+
+        Raises:
+          ValueError: if the time string is invalid or not supported.
+        """
+        if not time_string:
+            raise ValueError("Invalid time string.")
+
+        time_string_length = len(time_string)
+        if time_string_length != 24:
+            raise ValueError("Unsupported time string length.")
+
+        if (
+            time_string[3] != " "
+            or time_string[7] != " "
+            or time_string[10] != " "
+            or time_string[19] != " "
+        ):
+            raise ValueError("Invalid time string - missing separator.")
+
+        weekday_string = time_string[0:3]
+        if weekday_string not in self._CTIME_WEEKDAYS:
+            raise ValueError(f"Invalid weekday: {weekday_string:s}.")
+
+        month_string = time_string[4:7]
+
+        month = self._RFC_MONTH_MAPPINGS.get(month_string)
+        if not month:
+            raise ValueError(f"Invalid month: {month_string:s}.")
+
+        day_of_month_string = time_string[8:10]
+
+        day_of_month = 0
+        if day_of_month_string[0] in " 0123456789" and day_of_month_string[1].isdigit():
+            day_of_month = int(day_of_month_string.lstrip(" "), 10)
+
+        if day_of_month == 0:
+            raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
+
+        time_of_day_string = time_string[11:19]
+        if time_of_day_string[2] != ":" or time_of_day_string[5] != ":":
+            raise ValueError(f"Invalid time of day: {time_of_day_string:s}.")
+
+        try:
+            hours = int(time_of_day_string[0:2], 10)
+            minutes = int(time_of_day_string[3:5], 10)
+            seconds = int(time_of_day_string[6:8], 10)
+        except ValueError:
+            raise ValueError(f"Invalid time of day: {time_of_day_string:s}.")
+
+        year_string = time_string[20:24]
+
+        year = None
+        if year_string.isdigit():
+            year = int(year_string, 10)
+
+        if year is None:
+            raise ValueError(f"Invalid year: {year_string:s}.")
+
+        number_of_seconds = self._GetNumberOfSecondsFromElements(
+            year, month, day_of_month, hours, minutes, seconds
+        )
+        number_of_days = number_of_seconds // definitions.SECONDS_PER_DAY
+
+        # January 1, 1970 was a Thursday.
+        weekday = self._CTIME_WEEKDAYS[(number_of_days + 4) % 7]
+        if weekday_string != weekday:
+            raise ValueError(
+                f"Weekday: {weekday_string:s} does not match date, expected: "
+                f"{weekday:s}."
+            )
+
+        return {
+            "year": year,
+            "month": month,
+            "day_of_month": day_of_month,
+            "hours": hours,
+            "minutes": minutes,
+            "seconds": seconds,
+        }
 
     def _CopyDateTimeFromStringISO8601(self, time_string):
         """Copies a date and time from an ISO 8601 date and time string.
@@ -714,6 +812,24 @@ class TimeElements(interface.DateTimeValues):
               is UTC.
         """
         date_time_values = self._CopyDateTimeFromString(time_string)
+
+        self._CopyFromDateTimeValues(date_time_values)
+
+    def CopyFromStringCtime(self, time_string):
+        """Copies time elements from a C ctime (or asctime) date and time string.
+
+        Args:
+          time_string (str): date and time value formatted as:
+              DAY MONTH DD hh:mm:ss YYYY
+
+              Where weekday (DAY) and month (MONTH) are the C locale
+              abbreviations and day of month (DD) consists of 2 characters,
+              where a single digit day of month is padded with a space or a 0.
+
+        Raises:
+          ValueError: if the time string is invalid or not supported.
+        """
+        date_time_values = self._CopyDateTimeFromStringCtime(time_string)
 
         self._CopyFromDateTimeValues(date_time_values)
 

@@ -354,6 +354,100 @@ class TimeElements(interface.DateTimeValues):
 
         return date_time_values
 
+    def _CopyDateTimeFromStringRFC2822(self, time_string):
+        """Copies a date and time from a RFC 2822 date and time string.
+
+        Currently not supported:
+        * Comments other than a single comment after the time zone
+        * Leap seconds, a seconds value of 60
+
+        Args:
+          time_string (str): date and time value formatted as:
+              DAY, D MONTH YYYY hh:mm:ss ZONE (COMMENT)
+
+              Where weekday (DAY), seconds (ss) and comment (COMMENT) are
+              optional, day of month (D) can consist of 1 or 2 digits and year
+              (YYYY) can consist of 2, 3 or 4 or more digits. Elements can be
+              separated by folding white space.
+
+        Returns:
+          dict[str, int]: date and time values, such as year, month, day of month,
+              hours, minutes, seconds, time zone offset in minutes.
+
+        Raises:
+          ValueError: if the time string is invalid or not supported.
+        """
+        if not time_string:
+            raise ValueError("Invalid time string.")
+
+        time_string = time_string.strip()
+
+        if time_string.endswith(")"):
+            comment_index = time_string.find("(")
+            if comment_index < 0:
+                raise ValueError("Invalid comment.")
+
+            time_string = time_string[:comment_index]
+
+        weekday_string, separator, date_time_string = time_string.partition(",")
+        if separator:
+            weekday_string = weekday_string.strip()
+            if weekday_string not in self._RFC_WEEKDAYS:
+                raise ValueError(f"Invalid weekday: {weekday_string:s}.")
+
+            time_string = date_time_string
+
+        string_segments = time_string.split()
+
+        if len(string_segments) != 5:
+            raise ValueError("Unsupported number of time string segments.")
+
+        day_of_month_string = string_segments[0]
+
+        day_of_month = 0
+        if len(day_of_month_string) in (1, 2) and day_of_month_string.isdigit():
+            day_of_month = int(day_of_month_string, 10)
+
+        if day_of_month == 0:
+            raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
+
+        month_string = string_segments[1]
+
+        month = self._RFC_MONTH_MAPPINGS.get(month_string)
+        if not month:
+            raise ValueError(f"Invalid month: {month_string:s}.")
+
+        year_string = string_segments[2]
+        year_string_length = len(year_string)
+
+        if year_string_length < 2 or not year_string.isdigit():
+            raise ValueError(f"Invalid year: {year_string:s}.")
+
+        year = int(year_string, 10)
+
+        # Obsolete 2-digit and 3-digit years are interpreted as defined in
+        # RFC 2822 section 4.3.
+        if year_string_length == 2 and year < 50:
+            year += 2000
+        elif year_string_length in (2, 3):
+            year += 1900
+
+        hours, minutes, seconds, time_zone_offset = self._CopyTimeFromStringRFC(
+            string_segments[3], string_segments[4]
+        )
+        date_time_values = {
+            "year": year,
+            "month": month,
+            "day_of_month": day_of_month,
+            "hours": hours,
+            "minutes": minutes,
+            "time_zone_offset": time_zone_offset,
+        }
+        if seconds is not None:
+            date_time_values["seconds"] = seconds
+
+        return date_time_values
+
     def _CopyFromDateTimeValues(self, date_time_values):
         """Copies time elements from date and time values.
 
@@ -774,6 +868,29 @@ class TimeElements(interface.DateTimeValues):
           ValueError: if the time string is invalid or not supported.
         """
         date_time_values = self._CopyDateTimeFromStringRFC1123(time_string)
+
+        self._CopyFromDateTimeValues(date_time_values)
+
+    def CopyFromStringRFC2822(self, time_string):
+        """Copies time elements from a RFC 2822 date and time string.
+
+        Currently not supported:
+        * Comments other than a single comment after the time zone
+        * Leap seconds, a seconds value of 60
+
+        Args:
+          time_string (str): date and time value formatted as:
+              DAY, D MONTH YYYY hh:mm:ss ZONE (COMMENT)
+
+              Where weekday (DAY), seconds (ss) and comment (COMMENT) are
+              optional, day of month (D) can consist of 1 or 2 digits and year
+              (YYYY) can consist of 2, 3 or 4 or more digits. Elements can be
+              separated by folding white space.
+
+        Raises:
+          ValueError: if the time string is invalid or not supported.
+        """
+        date_time_values = self._CopyDateTimeFromStringRFC2822(time_string)
 
         self._CopyFromDateTimeValues(date_time_values)
 

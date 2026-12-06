@@ -110,6 +110,24 @@ class PosixTimeTest(unittest.TestCase):
         date_time_string = posix_time_object.CopyToDateTimeStringISO8601()
         self.assertEqual(date_time_string, "1601-01-01T01:25:54+00:00")
 
+    def testCopyToDateTimeStringISO8601WithTimeZoneOffsets(self):
+        """Tests that ISO 8601 preserves signed offsets with minute components."""
+        for time_zone_offset, expected_offset in (
+            (-210, "-03:30"),
+            (-195, "-03:15"),
+            (-30, "-00:30"),
+            (-60, "-01:00"),
+            (345, "+05:45"),
+        ):
+            with self.subTest(time_zone_offset=time_zone_offset):
+                posix_time_object = posix_time.PosixTime(
+                    time_zone_offset=time_zone_offset, timestamp=1281643591
+                )
+                date_time_string = posix_time_object.CopyToDateTimeStringISO8601()
+                self.assertEqual(
+                    date_time_string, f"2010-08-12T20:06:31{expected_offset}"
+                )
+
     def testCopyToPosixTimestampWithFractionOfSecond(self):
         """Tests the CopyToPosixTimestampWithFractionOfSecond function."""
         posix_time_object = posix_time.PosixTime(timestamp=1281643591)

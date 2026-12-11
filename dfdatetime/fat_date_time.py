@@ -304,6 +304,7 @@ class FATTimestamp(interface.DateTimeValues):
 
         self._timestamp = timestamp
         self._time_zone_offset = time_zone_offset
+        self._normalized_timestamp = None
 
     def CopyToDateTimeString(self):
         """Copies the FAT timestamp to a date and time string.

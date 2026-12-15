@@ -77,7 +77,7 @@ class GolangTest(unittest.TestCase):
         golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
 
         normalized_timestamp = golang_time_object._GetNormalizedTimestamp()
-        self.assertEqual(normalized_timestamp, decimal.Decimal("1636880549.711098348"))
+        self.assertEqual(normalized_timestamp, decimal.Decimal("1636884149.711098348"))
 
         golang_timestamp = struct.pack(">Bqih", 1, 63772480949, 711098348, 0)
         golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
@@ -97,6 +97,55 @@ class GolangTest(unittest.TestCase):
 
         normalized_timestamp = golang_time_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
+
+    def testGolangTimeZoneOffsets(self):
+        """Tests Go binary timestamps with offsets east and west of UTC."""
+        # time.Unix(1709247683, 123456789).In(time.FixedZone("", 20700)).MarshalBinary()
+        golang_timestamp = bytes.fromhex("010000000edd7303c3075bcd150159")
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertEqual(
+            golang_time_object.CopyToPosixTimestampWithFractionOfSecond(),
+            (1709247683, 123456789),
+        )
+        self.assertEqual(golang_time_object.GetDate(), (2024, 2, 29))
+        self.assertEqual(
+            golang_time_object.CopyToDateTimeStringISO8601(),
+            "2024-03-01T04:46:23.123456789+05:45",
+        )
+
+        # The local time precedes 1970, but the stored instant is the Unix epoch.
+        golang_timestamp = bytes.fromhex("010000000e7791f70000000000fe20")
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertEqual(golang_time_object.GetPlasoTimestamp(), 0)
+        self.assertEqual(
+            golang_time_object.CopyToDateTimeStringISO8601(),
+            "1969-12-31T16:00:00.000000000-08:00",
+        )
+
+        # A positive offset does not bring a pre-epoch instant into range.
+        golang_timestamp = bytes.fromhex("010000000e7791f60000000000003c")
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertIsNone(golang_time_object.CopyToPosixTimestamp())
+
+        # The local date precedes year 1.
+        golang_timestamp = struct.pack(">Bqih", 1, 0, 0, -60)
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertIsNone(golang_time_object.CopyToDateTimeString())
+
+    def testTimeZoneOffsetOverride(self):
+        """Tests changing the offset of a decoded timestamp."""
+        golang_timestamp = bytes.fromhex("010000000ed922d5b52a627fec003c")
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertEqual(golang_time_object.CopyToPosixTimestamp(), 1636884149)
+
+        golang_time_object.time_zone_offset = 120
+        self.assertEqual(golang_time_object.CopyToPosixTimestamp(), 1636880549)
+
+        golang_time_object.CopyFromDateTimeString("2000-01-01 12:23:45+01:00")
+        self.assertEqual(golang_time_object.CopyToPosixTimestamp(), 946725825)
+        self.assertEqual(
+            golang_time_object.CopyToDateTimeString(), "2000-01-01 12:23:45.000000000"
+        )
 
     def testGetNumberOfSeconds(self):
         """Test the _GetNumberOfSeconds function."""

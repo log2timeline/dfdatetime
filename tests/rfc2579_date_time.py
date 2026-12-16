@@ -264,6 +264,15 @@ class RFC2579DateTimeTest(unittest.TestCase):
         serializable_dict = rfc2579_date_time_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)
 
+        for offset in (("-", 5, 30), ("-", 0, 45), ("-", 13, 15), ("+", 5, 45)):
+            with self.subTest(offset=offset):
+                values = (2010, 8, 12, 20, 6, 31, 6, *offset)
+                date_time = rfc2579_date_time.RFC2579DateTime(
+                    rfc2579_date_time_tuple=values
+                )
+                result = date_time.CopyToSerializableDict()
+                self.assertEqual(result["rfc2579_date_time_tuple"], values)
+
     def testGetDate(self):
         """Tests the GetDate function."""
         rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime(

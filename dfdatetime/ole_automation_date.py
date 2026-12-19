@@ -45,12 +45,13 @@ def GetTimestampFromNumberOfDays(number_of_days):
 class OLEAutomationDate(interface.DateTimeValues):
     """OLE Automation date.
 
-    The OLE Automation date is a floating point value that contains the number of
-    days since 1899-12-30 (also known as the OLE Automation date epoch), and the
-    fractional part represents the fraction of a day since midnight. Negative
-    values represent date and times predating the OLE Automation date epoch, where
-    the integral part counts the days before the epoch and the fractional part is
-    still the time of day, for example -1.25 is 1899-12-29 06:00.
+    The OLE Automation date (also known as Floatingtime or Application time) is
+    a floating point value that contains the number of days since 1899-12-30
+    (also known as the OLE Automation date epoch), and the fractional part
+    represents the fraction of a day since midnight. Negative values represent
+    date and times predating the OLE Automation date epoch, where the integral
+    part counts the days before the epoch and the fractional part is still the
+    time of day, for example -1.25 is 1899-12-29 06:00.
 
     Also see:
       https://learn.microsoft.com/en-us/dotnet/api/system.datetime.tooadate?view=net-8.0

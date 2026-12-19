@@ -22,9 +22,18 @@ class Systemtime(interface.DateTimeValues):
         WORD second,
         WORD millisecond
     }
+
+    The supported date range is 1601-01-01 00:00:00.000 through
+    30827-12-31 23:59:59.999. An empty (or unset) SYSTEMTIME can be
+    represented by 16 zero bytes.
+
+    Also see:
+      https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-systemtime
     """
 
     _DEFAULT_PRECISION = definitions.PRECISION_1_MILLISECOND
+    _MAXIMUM_YEAR = 30827
+    _MINIMUM_YEAR = 1601
 
     def __init__(self, precision=None, system_time_tuple=None, time_zone_offset=None):
         """Initializes a SYSTEMTIME structure.
@@ -60,7 +69,10 @@ class Systemtime(interface.DateTimeValues):
             if len(system_time_tuple) < 8:
                 raise ValueError("Invalid system time tuple 8 elements required.")
 
-            if system_time_tuple[0] < 1601 or system_time_tuple[0] > 30827:
+            if (
+                system_time_tuple[0] < self._MINIMUM_YEAR
+                or system_time_tuple[0] > self._MAXIMUM_YEAR
+            ):
                 raise ValueError("Year value out of bounds.")
 
             if system_time_tuple[1] not in range(1, 13):
@@ -196,7 +208,7 @@ class Systemtime(interface.DateTimeValues):
 
         milliseconds, _ = divmod(nanoseconds, definitions.NANOSECONDS_PER_MILLISECOND)
 
-        if year < 1601 or year > 30827:
+        if year < self._MINIMUM_YEAR or year > self._MAXIMUM_YEAR:
             raise ValueError(f"Unsupported year value: {year:d}.")
 
         self._normalized_timestamp = None

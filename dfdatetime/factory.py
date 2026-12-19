@@ -23,6 +23,15 @@ class Factory:
         del cls._date_time_values_types[class_name]
 
     @classmethod
+    def GetDateTimeValuesTypes(cls):
+        """Retrieves the registered date and time values types.
+
+        Returns:
+          dict[str, type]: registered date and time values types per class name.
+        """
+        return dict(cls._date_time_values_types)
+
+    @classmethod
     def NewDateTimeValues(cls, class_name, **kwargs):
         """Creates a new date and time values for the specific type indicator.
 

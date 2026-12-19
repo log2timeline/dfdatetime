@@ -8,9 +8,15 @@ from dfdatetime import interface
 class DotNetDateTime(interface.IntegerTimestamp):
     """.NET DateTime ticks.
 
-    The .NET DateTime timestamp is a 64-bit signed integer that contains the date and
-    time as the number of 100 nanoseconds since 12:00 AM January 1, year 1 A.D. in the
-    proleptic Gregorian Calendar.
+    The .NET DateTime timestamp is a 64-bit integer that contains the date and
+    time as the number of 100-nanosecond intervals since 0001-01-01 00:00:00
+    in the proleptic Gregorian Calendar. The .NET DateTime range is
+    0001-01-01 00:00:00.0000000 through 9999-12-31 23:59:59.9999999. The time
+    zone is externally represented, typically UTC.
+
+    Also see:
+      https://learn.microsoft.com/en-us/dotnet/api/system.datetime?view=net-8.0
+      https://learn.microsoft.com/en-us/dotnet/api/system.datetime.ticks?view=net-8.0
     """
 
     _DEFAULT_PRECISION = definitions.PRECISION_100_NANOSECONDS

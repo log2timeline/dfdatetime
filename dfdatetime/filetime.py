@@ -9,10 +9,18 @@ class Filetime(interface.IntegerTimestamp):
     """FILETIME timestamp.
 
     The FILETIME timestamp is a 64-bit integer that contains the number
-    of 100th nano seconds since 1601-01-01 00:00:00.
+    of 100-nanosecond intervals since 1601-01-01 00:00:00. The time zone
+    is externally represented, typically UTC.
 
     Do not confuse this with the FILETIME structure that consists of
     2 x 32-bit integers and is presumed to be unsigned.
+
+    An empty (or unset) FILETIME timestamp can be represented by 0, and
+    values such as {0xffffffff, 0xffffffff} can carry special meaning
+    depending on the context in which the timestamp is used.
+
+    Also see:
+      https://learn.microsoft.com/en-us/windows/win32/api/minwinbase/ns-minwinbase-filetime
 
     Attributes:
       is_local_time (bool): True if the date and time value is in local time.

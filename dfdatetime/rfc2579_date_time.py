@@ -13,7 +13,7 @@ class RFC2579DateTime(interface.DateTimeValues):
     The RFC2579 date-time structure is 11 bytes of size and contains:
 
     struct {
-        uin16_t year,
+        uint16_t year,
         uint8_t month,
         uint8_t day_of_month,
         uint8_t hours,
@@ -44,6 +44,8 @@ class RFC2579DateTime(interface.DateTimeValues):
     # pylint: disable=missing-type-doc
 
     _DEFAULT_PRECISION = definitions.PRECISION_100_MILLISECONDS
+    _MAXIMUM_YEAR = 65536
+    _MINIMUM_YEAR = 0
 
     def __init__(self, precision=None, rfc2579_date_time_tuple=None):
         """Initializes a RFC2579 date-time.
@@ -76,7 +78,10 @@ class RFC2579DateTime(interface.DateTimeValues):
                     "Invalid RFC2579 date-time tuple 10 elements required."
                 )
 
-            if rfc2579_date_time_tuple[0] < 0 or rfc2579_date_time_tuple[0] > 65536:
+            if (
+                rfc2579_date_time_tuple[0] < self._MINIMUM_YEAR
+                or rfc2579_date_time_tuple[0] > self._MAXIMUM_YEAR
+            ):
                 raise ValueError("Year value out of bounds.")
 
             if rfc2579_date_time_tuple[1] not in range(1, 13):
@@ -241,7 +246,7 @@ class RFC2579DateTime(interface.DateTimeValues):
 
         deciseconds, _ = divmod(nanoseconds, definitions.NANOSECONDS_PER_DECISECOND)
 
-        if year < 0 or year > 65536:
+        if year < self._MINIMUM_YEAR or year > self._MAXIMUM_YEAR:
             raise ValueError(f"Unsupported year value: {year:d}.")
 
         if time_zone_offset is not None and abs(time_zone_offset) // 60 >= 14:

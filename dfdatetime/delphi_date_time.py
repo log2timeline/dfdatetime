@@ -13,11 +13,13 @@ class DelphiDateTime(ole_automation_date.OLEAutomationDate):
     """Delphi TDateTime timestamp.
 
     The Delphi TDateTime timestamp is a floating point value that contains
-    the number of days since 1899-12-30 00:00:00 (also known as the epoch).
-    Negative values represent date and times predating the epoch.
+    the number of days since 1899-12-30 00:00:00 (also known as the epoch),
+    where the fractional part represents the fraction of a day since midnight.
+    Negative values represent date and times predating the epoch. The time
+    zone is externally represented, typically UTC.
 
-    The maximal correct date supported by TDateTime values is limited to:
-    9999-12-31 23:59:59.999
+    The supported date range is 0001-01-01 00:00:00.000 through
+    9999-12-31 23:59:59.999.
 
     Attributes:
       is_local_time (bool): True if the date and time value is in local time.

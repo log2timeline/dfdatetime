@@ -303,17 +303,18 @@ def ParseDateTimeStringISO8601(time_string, parse_date):
     time_string_length = len(time_string)
 
     year, month, day_of_month = parse_date(time_string)
+    date_length = time_string.find("-") + 6
 
-    if time_string_length <= 10:
+    if time_string_length <= date_length:
         return {"year": year, "month": month, "day_of_month": day_of_month}
 
     # If a time of day is specified the time string should at least
     # contain 'YYYY-MM-DDThh'.
-    if time_string[10] != "T":
+    if time_string[date_length] != "T":
         raise ValueError("Invalid time string - missing date and time separator.")
 
     hours, minutes, seconds, nanoseconds, time_zone_offset = ParseTimeStringISO8601(
-        time_string[11:]
+        time_string[date_length + 1 :]
     )
     date_time_values = {
         "year": year,

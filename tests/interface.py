@@ -179,6 +179,10 @@ class DateTimeValuesTest(unittest.TestCase):
         date_tuple = date_time_values._CopyDateFromString("1601-01-02")
         self.assertEqual(date_tuple, expected_date_tuple)
 
+        expected_date_tuple = (10000, 1, 2)
+        date_tuple = date_time_values._CopyDateFromString("10000-01-02")
+        self.assertEqual(date_tuple, expected_date_tuple)
+
         with self.assertRaises(ValueError):
             date_time_values._CopyDateFromString("")
 
@@ -192,7 +196,10 @@ class DateTimeValuesTest(unittest.TestCase):
             date_time_values._CopyDateFromString("2010-+8-12")
 
         with self.assertRaises(ValueError):
-            date_time_values._CopyDateFromString("10000-01-02")
+            date_time_values._CopyDateFromString("00001-01-02")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyDateFromString("999-01-02")
 
         with self.assertRaises(ValueError):
             date_time_values._CopyDateFromString("2010-09-00")
@@ -310,6 +317,18 @@ class DateTimeValuesTest(unittest.TestCase):
         )
         self.assertEqual(date_dict, expected_date_dict)
 
+        expected_date_dict = {
+            "year": 10000,
+            "month": 1,
+            "day_of_month": 2,
+            "hours": 0,
+            "minutes": 0,
+            "seconds": 0,
+            "nanoseconds": 0,
+        }
+        date_dict = date_time_values._CopyDateTimeFromString("10000-01-02 00:00:00.0")
+        self.assertEqual(date_dict, expected_date_dict)
+
         with self.assertRaises(ValueError):
             date_time_values._CopyDateTimeFromString("")
 
@@ -332,6 +351,14 @@ class DateTimeValuesTest(unittest.TestCase):
         time_tuple = date_time_values._CopyTimeFromString("20:23:56+05:30")
         self.assertEqual(time_tuple, expected_time_tuple)
 
+        expected_time_tuple = (20, 23, 56, 300000000, None)
+        time_tuple = date_time_values._CopyTimeFromString("20:23:56.3")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
+        expected_time_tuple = (20, 23, 56, 320000000, None)
+        time_tuple = date_time_values._CopyTimeFromString("20:23:56.32")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
         expected_time_tuple = (20, 23, 56, 327000000, None)
         time_tuple = date_time_values._CopyTimeFromString("20:23:56.327")
         self.assertEqual(time_tuple, expected_time_tuple)
@@ -340,12 +367,24 @@ class DateTimeValuesTest(unittest.TestCase):
         time_tuple = date_time_values._CopyTimeFromString("20:23:56.327+01:00")
         self.assertEqual(time_tuple, expected_time_tuple)
 
+        expected_time_tuple = (20, 23, 56, 327100000, None)
+        time_tuple = date_time_values._CopyTimeFromString("20:23:56.3271")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
         expected_time_tuple = (20, 23, 56, 327124000, None)
         time_tuple = date_time_values._CopyTimeFromString("20:23:56.327124")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, 327124000, -300)
         time_tuple = date_time_values._CopyTimeFromString("20:23:56.327124-05:00")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
+        expected_time_tuple = (20, 23, 56, 327124800, None)
+        time_tuple = date_time_values._CopyTimeFromString("20:23:56.3271248")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
+        expected_time_tuple = (20, 23, 56, 327124891, None)
+        time_tuple = date_time_values._CopyTimeFromString("20:23:56.327124891")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         with self.assertRaises(ValueError):
@@ -382,10 +421,10 @@ class DateTimeValuesTest(unittest.TestCase):
             date_time_values._CopyTimeFromString("00:00:w0")
 
         with self.assertRaises(ValueError):
-            date_time_values._CopyTimeFromString("12:00:00.00")
+            date_time_values._CopyTimeFromString("12:00:00.")
 
         with self.assertRaises(ValueError):
-            date_time_values._CopyTimeFromString("12:00:00.0000")
+            date_time_values._CopyTimeFromString("12:00:00.0000000000")
 
         with self.assertRaises(ValueError):
             date_time_values._CopyTimeFromString("12:00:00.00w")

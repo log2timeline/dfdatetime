@@ -100,6 +100,7 @@ class Serializer:
                 "InvalidTime",
                 "Never",
                 "NotSet",
+                "RFC2579DateTime",
                 "SemanticTime",
             )
             and has_time_zone_offset

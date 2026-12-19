@@ -264,6 +264,10 @@ class FATTimestampTest(unittest.TestCase):
         self.assertEqual(fat_timestamp_object._timestamp, 131033589000)
         self.assertIsNone(fat_timestamp_object._time_zone_offset)
 
+        fat_timestamp_object.CopyFromDateTimeString("2021-07-09 22:11:30.24")
+        self.assertEqual(fat_timestamp_object._timestamp, 131033589024)
+        self.assertIsNone(fat_timestamp_object._time_zone_offset)
+
         fat_timestamp_object.CopyFromDateTimeString("2021-07-09 22:11:30.246875")
         self.assertEqual(fat_timestamp_object._timestamp, 131033589024)
         self.assertIsNone(fat_timestamp_object._time_zone_offset)

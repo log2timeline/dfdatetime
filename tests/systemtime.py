@@ -171,8 +171,17 @@ class SystemtimeTest(unittest.TestCase):
         self.assertEqual(systemtime_object.seconds, 0)
         self.assertEqual(systemtime_object.milliseconds, 0)
 
+        systemtime_object.CopyFromDateTimeString("30827-12-31 23:59:59.999")
+        self.assertEqual(systemtime_object.year, 30827)
+        self.assertEqual(
+            systemtime_object.CopyToDateTimeString(), "30827-12-31 23:59:59.999"
+        )
+
         with self.assertRaises(ValueError):
             systemtime_object.CopyFromDateTimeString("1600-01-02 00:00:00")
+
+        with self.assertRaises(ValueError):
+            systemtime_object.CopyFromDateTimeString("30828-01-01 00:00:00")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

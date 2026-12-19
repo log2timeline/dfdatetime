@@ -77,6 +77,10 @@ class DotNetDateTimeTest(unittest.TestCase):
         self.assertEqual(dotnet_date_time._timestamp, 637433719321230000)
         self.assertIsNone(dotnet_date_time._time_zone_offset)
 
+        dotnet_date_time.CopyFromDateTimeString("2020-12-12 12:12:12.1234567")
+        self.assertEqual(dotnet_date_time._timestamp, 637433719321234567)
+        self.assertIsNone(dotnet_date_time._time_zone_offset)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         dotnet_date_time = dotnet_datetime.DotNetDateTime(timestamp=637433280000000000)

@@ -2,19 +2,10 @@
 """Tests for the UUID version 1 time implementation."""
 
 import decimal
-import uuid
 import unittest
+import uuid
 
 from dfdatetime import uuid_time
-
-
-class UUIDTimeEpochTEst(unittest.TestCase):
-    """Tests for the UUID version 1 time time epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        uuid_time_epoch = uuid_time.UUIDTimeEpoch()
-        self.assertIsNotNone(uuid_time_epoch)
 
 
 class UUIDTimeTest(unittest.TestCase):
@@ -93,15 +84,15 @@ class UUIDTimeTest(unittest.TestCase):
 
         uuid_time_object.CopyFromDateTimeString("2013-08-01")
         self.assertEqual(uuid_time_object._timestamp, 135946080000000000)
-        self.assertEqual(uuid_time_object._time_zone_offset, None)
+        self.assertIsNone(uuid_time_object._time_zone_offset)
 
         uuid_time_object.CopyFromDateTimeString("2013-08-01 15:25:28")
         self.assertEqual(uuid_time_object._timestamp, 135946635280000000)
-        self.assertEqual(uuid_time_object._time_zone_offset, None)
+        self.assertIsNone(uuid_time_object._time_zone_offset)
 
         uuid_time_object.CopyFromDateTimeString("2013-08-01 15:25:28.546875")
         self.assertEqual(uuid_time_object._timestamp, 135946635285468750)
-        self.assertEqual(uuid_time_object._time_zone_offset, None)
+        self.assertIsNone(uuid_time_object._time_zone_offset)
 
         uuid_time_object.CopyFromDateTimeString("2013-08-01 15:25:28.546875-01:00")
         self.assertEqual(uuid_time_object._timestamp, 135946635285468750)
@@ -113,10 +104,16 @@ class UUIDTimeTest(unittest.TestCase):
 
         uuid_time_object.CopyFromDateTimeString("1582-10-16 00:00:00")
         self.assertEqual(uuid_time_object._timestamp, 864000000000)
-        self.assertEqual(uuid_time_object._time_zone_offset, None)
+        self.assertIsNone(uuid_time_object._time_zone_offset)
 
         with self.assertRaises(ValueError):
             uuid_time_object.CopyFromDateTimeString("1570-01-02 00:00:00")
+
+        with self.assertRaises(ValueError):
+            uuid_time_object.CopyFromDateTimeString("1582-01-01 00:00:00")
+
+        with self.assertRaises(ValueError):
+            uuid_time_object.CopyFromDateTimeString("5236-03-31 21:21:01")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

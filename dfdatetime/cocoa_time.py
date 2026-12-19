@@ -8,14 +8,6 @@ from dfdatetime import factory
 from dfdatetime import interface
 
 
-class CocoaTimeEpoch(interface.DateTimeEpoch):
-    """Cocoa time epoch."""
-
-    def __init__(self):
-        """Initializes a Cocoa time epoch."""
-        super().__init__(2001, 1, 1)
-
-
 class CocoaTime(interface.DateTimeValues):
     """Cocoa timestamp.
 
@@ -27,10 +19,12 @@ class CocoaTime(interface.DateTimeValues):
       is_local_time (bool): True if the date and time value is in local time.
     """
 
+    _DEFAULT_PRECISION = definitions.PRECISION_1_SECOND
+
     # The difference between January 1, 2001 and January 1, 1970 in seconds.
     _COCOA_TO_POSIX_BASE = -978307200
 
-    _EPOCH = CocoaTimeEpoch()
+    _EPOCH = interface.DateTimeEpoch(2001, 1, 1)
 
     def __init__(self, precision=None, time_zone_offset=None, timestamp=None):
         """Initializes a Cocoa timestamp.
@@ -43,7 +37,7 @@ class CocoaTime(interface.DateTimeValues):
           timestamp (Optional[float]): Cocoa timestamp.
         """
         super().__init__(
-            precision=precision or definitions.PRECISION_1_SECOND,
+            precision=precision,
             time_zone_offset=time_zone_offset,
         )
         self._timestamp = timestamp
@@ -63,7 +57,7 @@ class CocoaTime(interface.DateTimeValues):
               determined.
         """
         if self._normalized_timestamp is None:
-            if self._timestamp is not None:
+            if self._timestamp is not None and math.isfinite(self._timestamp):
                 self._normalized_timestamp = (
                     decimal.Decimal(self._timestamp) - self._COCOA_TO_POSIX_BASE
                 )
@@ -118,21 +112,22 @@ class CocoaTime(interface.DateTimeValues):
           str: date and time value formatted as: YYYY-MM-DD hh:mm:ss.###### or
               None if the timestamp cannot be copied to a date and time string.
         """
-        if self._timestamp is None:
+        if self._timestamp is None or not math.isfinite(self._timestamp):
             return None
 
-        number_of_days, hours, minutes, seconds = self._GetTimeValues(
-            math.floor(self._timestamp)
+        whole_seconds = math.floor(self._timestamp)
+        microseconds = int(
+            (self._timestamp - whole_seconds) * definitions.MICROSECONDS_PER_SECOND
         )
-        year, month, day_of_month = self._GetDateValuesWithEpoch(
-            number_of_days, self._EPOCH
-        )
-        microseconds = int((self._timestamp % 1) * definitions.MICROSECONDS_PER_SECOND)
+        if microseconds >= definitions.MICROSECONDS_PER_SECOND:
+            whole_seconds += 1
+            microseconds = 0
 
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{microseconds:06d}"
-        )
+        date_time_string = self._FormatTimestamp(whole_seconds, self._EPOCH)
+        if date_time_string is None:
+            return None
+
+        return f"{date_time_string:s}.{microseconds:06d}"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.

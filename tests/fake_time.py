@@ -34,6 +34,12 @@ class FakeTimeTest(unittest.TestCase):
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281643591.546875"))
 
         fake_time_object = fake_time.FakeTime()
+        fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
+
+        normalized_timestamp = fake_time_object._GetNormalizedTimestamp()
+        self.assertEqual(normalized_timestamp, decimal.Decimal("1281647191"))
+
+        fake_time_object = fake_time.FakeTime()
         fake_time_object._number_of_seconds = None
 
         normalized_timestamp = fake_time_object._GetNormalizedTimestamp()
@@ -53,17 +59,17 @@ class FakeTimeTest(unittest.TestCase):
         fake_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(fake_time_object._number_of_seconds, 1281571200)
         self.assertIsNone(fake_time_object._microseconds)
-        self.assertEqual(fake_time_object._time_zone_offset, None)
+        self.assertIsNone(fake_time_object._time_zone_offset)
 
         fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(fake_time_object._number_of_seconds, 1281647191)
         self.assertIsNone(fake_time_object._microseconds)
-        self.assertEqual(fake_time_object._time_zone_offset, None)
+        self.assertIsNone(fake_time_object._time_zone_offset)
 
         fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(fake_time_object._number_of_seconds, 1281647191)
         self.assertEqual(fake_time_object._microseconds, 546875)
-        self.assertEqual(fake_time_object._time_zone_offset, None)
+        self.assertIsNone(fake_time_object._time_zone_offset)
 
         fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
         self.assertEqual(fake_time_object._number_of_seconds, 1281647191)
@@ -78,7 +84,7 @@ class FakeTimeTest(unittest.TestCase):
         fake_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(fake_time_object._number_of_seconds, -11644387200)
         self.assertIsNone(fake_time_object._microseconds)
-        self.assertEqual(fake_time_object._time_zone_offset, None)
+        self.assertIsNone(fake_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -114,6 +120,23 @@ class FakeTimeTest(unittest.TestCase):
         }
         serializable_dict = fake_time_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)
+
+        fake_time_object = fake_time.FakeTime()
+        fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
+        serializable_dict = fake_time_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict["timestamp"], 1281647191000000)
+
+        fake_time_object = fake_time.FakeTime()
+        fake_time_object._number_of_seconds = None
+        serializable_dict = fake_time_object.CopyToSerializableDict()
+        self.assertIsNone(serializable_dict["timestamp"])
+
+        # Serialized timestamp does not double-apply time_zone_offset.
+        fake_time_object = fake_time.FakeTime()
+        fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875+01:00")
+        serializable_dict = fake_time_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict["timestamp"], 1281647191546875)
+        self.assertEqual(serializable_dict["time_zone_offset"], 60)
 
     def testGetDate(self):
         """Tests the GetDate function."""

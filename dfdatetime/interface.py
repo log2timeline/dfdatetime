@@ -5,6 +5,7 @@ import decimal
 import math
 
 from dfdatetime import definitions
+from dfdatetime import time_string_parsers
 
 
 class DateTimeEpoch:
@@ -13,18 +14,18 @@ class DateTimeEpoch:
     This is the super class of different epoch representations.
 
     Attributes:
-      year (int): year that is the start of the epoch e.g. 1970.
-      month (int): month that is the start of the epoch, where 1 represents
-          January.
       day_of_month (int): day of the month that is the start of the epoch,
           where 1 represents the first day.
+      month (int): month that is the start of the epoch, where 1 represents
+          January.
+      year (int): year that is the start of the epoch, such as 1970.
     """
 
     def __init__(self, year, month, day_of_month):
         """Initializes a date time epoch.
 
         Args:
-          year (int): year that is the start of the epoch e.g. 1970.
+          year (int): year that is the start of the epoch, such as 1970.
           month (int): month that is the start of the epoch, where 1 represents
               January.
           day_of_month (int): day of the month that is the start of the epoch,
@@ -34,14 +35,6 @@ class DateTimeEpoch:
         self.day_of_month = day_of_month
         self.month = month
         self.year = year
-
-
-class NormalizedTimeEpoch(DateTimeEpoch):
-    """dfDateTime normalized time epoch."""
-
-    def __init__(self):
-        """Initializes a dfDateTime normalized time epoch."""
-        super().__init__(1970, 1, 1)
 
 
 class DateTimeValues:
@@ -57,10 +50,17 @@ class DateTimeValues:
 
     # pylint: disable=redundant-returns-doc
 
-    _EPOCH_NORMALIZED_TIME = NormalizedTimeEpoch()
+    _DEFAULT_PRECISION = None
+
+    _EPOCH_NORMALIZED_TIME = DateTimeEpoch(1970, 1, 1)
 
     # The number of days in 400 years of the Gregorian calendar.
     _DAYS_PER_GREGORIAN_CYCLE = 146097
+
+    # Days from proleptic Gregorian 0000-01-01 to 1970-01-01.
+    _DAYS_BEFORE_POSIX_EPOCH = (
+        (1970 * 365) + (1969 // 4) - (1969 // 100) + (1969 // 400) + 1
+    )
 
     _100_MILLISECONDS_PER_SECOND = 10
     _10_MILLISECONDS_PER_SECOND = 100
@@ -68,18 +68,16 @@ class DateTimeValues:
     _100_MICROSECONDS_PER_SECOND = 10000
     _10_MICROSECONDS_PER_SECOND = 100000
     _1_MICROSECOND_PER_SECOND = 1000000
-    _100_NANOSECONDS_PER_SECOND = 10000000
+    _100_NANOSECONDS_PER_SECOND = definitions.HUNDRED_NANOSECONDS_PER_SECOND
     _10_NANOSECONDS_PER_SECOND = 100000000
     _1_NANOSECOND_PER_SECOND = definitions.NANOSECONDS_PER_SECOND
 
-    _100_NANOSECONDS_PER_MICROSECOND = 10
+    _INT64_MIN = definitions.INT64_MIN
+    _INT64_MAX = definitions.INT64_MAX
 
-    _INT64_MIN = -(1 << 63)
-    _INT64_MAX = (1 << 63) - 1
-
-    _UINT32_MAX = (1 << 32) - 1
-    _UINT60_MAX = (1 << 60) - 1
-    _UINT64_MAX = (1 << 64) - 1
+    _UINT32_MAX = definitions.UINT32_MAX
+    _UINT60_MAX = definitions.UINT60_MAX
+    _UINT64_MAX = definitions.UINT64_MAX
 
     _REMAINDER_MULTIPLIER = {
         definitions.PRECISION_1_MILLISECOND: _1_MILLISECOND_PER_SECOND,
@@ -108,37 +106,11 @@ class DateTimeValues:
         self._cached_date_time_values = None
         self._is_delta = is_delta
         self._normalized_timestamp = None
-        self._precision = precision
+        self._precision = precision or self._DEFAULT_PRECISION
         self._time_zone_offset = time_zone_offset
 
         self.is_local_time = False
         self.time_zone_hint = None
-
-    @property
-    def is_delta(self):
-        """Is delta (bool): True if the date and time is relative to another."""
-        return self._is_delta
-
-    @property
-    def precision(self):
-        """Precision (str): precision of the date and time value."""
-        return self._precision
-
-    @property
-    def time_zone_offset(self):
-        """Time zone offset (int): time zone offset in minutes from UTC."""
-        return self._time_zone_offset
-
-    @time_zone_offset.setter
-    def time_zone_offset(self, time_zone_offset):
-        """Sets the time zone offset.
-
-        Args:
-          time_zone_offset (int): time zone offset in number of minutes from UTC or
-              None if not set.
-        """
-        self._normalized_timestamp = None
-        self._time_zone_offset = time_zone_offset
 
     def __eq__(self, other):
         """Determines if the date time values are equal to other.
@@ -151,6 +123,9 @@ class DateTimeValues:
         """
         if not isinstance(other, DateTimeValues):
             return False
+
+        if getattr(other, "_SORT_ORDER", None) is not None:
+            return NotImplemented
 
         normalized_timestamp = self._GetNormalizedTimestamp()
         other_normalized_timestamp = (
@@ -180,6 +155,9 @@ class DateTimeValues:
         if not isinstance(other, DateTimeValues):
             raise ValueError("Other not an instance of DateTimeValues")
 
+        if getattr(other, "_SORT_ORDER", None) is not None:
+            return NotImplemented
+
         normalized_timestamp = self._GetNormalizedTimestamp()
         other_normalized_timestamp = (
             other._GetNormalizedTimestamp()
@@ -207,6 +185,9 @@ class DateTimeValues:
         """
         if not isinstance(other, DateTimeValues):
             raise ValueError("Other not an instance of DateTimeValues")
+
+        if getattr(other, "_SORT_ORDER", None) is not None:
+            return NotImplemented
 
         normalized_timestamp = self._GetNormalizedTimestamp()
         other_normalized_timestamp = (
@@ -236,6 +217,9 @@ class DateTimeValues:
         if not isinstance(other, DateTimeValues):
             raise ValueError("Other not an instance of DateTimeValues")
 
+        if getattr(other, "_SORT_ORDER", None) is not None:
+            return NotImplemented
+
         normalized_timestamp = self._GetNormalizedTimestamp()
         other_normalized_timestamp = (
             other._GetNormalizedTimestamp()
@@ -264,6 +248,9 @@ class DateTimeValues:
         if not isinstance(other, DateTimeValues):
             raise ValueError("Other not an instance of DateTimeValues")
 
+        if getattr(other, "_SORT_ORDER", None) is not None:
+            return NotImplemented
+
         normalized_timestamp = self._GetNormalizedTimestamp()
         other_normalized_timestamp = (
             other._GetNormalizedTimestamp()
@@ -289,6 +276,9 @@ class DateTimeValues:
         if not isinstance(other, DateTimeValues):
             return True
 
+        if getattr(other, "_SORT_ORDER", None) is not None:
+            return NotImplemented
+
         normalized_timestamp = self._GetNormalizedTimestamp()
         other_normalized_timestamp = (
             other._GetNormalizedTimestamp()
@@ -301,6 +291,32 @@ class DateTimeValues:
             return True
 
         return normalized_timestamp != other_normalized_timestamp
+
+    @property
+    def is_delta(self):
+        """bool: True if the date and time is relative to another."""
+        return self._is_delta
+
+    @property
+    def precision(self):
+        """str: precision of the date and time value."""
+        return self._precision
+
+    @property
+    def time_zone_offset(self):
+        """int: time zone offset in minutes from UTC."""
+        return self._time_zone_offset
+
+    @time_zone_offset.setter
+    def time_zone_offset(self, time_zone_offset):
+        """Sets the time zone offset.
+
+        Args:
+          time_zone_offset (int): time zone offset in number of minutes from UTC or
+              None if not set.
+        """
+        self._normalized_timestamp = None
+        self._time_zone_offset = time_zone_offset
 
     def _CopyDateFromString(self, date_string):
         """Copies a date from a string.
@@ -323,22 +339,16 @@ class DateTimeValues:
         if date_string[4] != "-" or date_string[7] != "-":
             raise ValueError("Invalid date string.")
 
-        try:
-            year = int(date_string[0:4], 10)
-        except ValueError:
-            raise ValueError("Unable to parse year.")
-
-        try:
-            month = int(date_string[5:7], 10)
-        except ValueError:
-            raise ValueError("Unable to parse month.")
-
-        try:
-            day_of_month = int(date_string[8:10], 10)
-        except ValueError:
-            raise ValueError("Unable to parse day of month.")
+        year = self._ParseDigits(date_string[0:4], "Unable to parse year.")
+        month = self._ParseDigits(date_string[5:7], "Unable to parse month.")
+        day_of_month = self._ParseDigits(
+            date_string[8:10], "Unable to parse day of month."
+        )
 
         days_per_month = self._GetDaysPerMonth(year, month)
+        if month == 2 and self._is_delta:
+            days_per_month = 29
+
         if day_of_month < 1 or day_of_month > days_per_month:
             raise ValueError("Day of month value out of bounds.")
 
@@ -427,26 +437,17 @@ class DateTimeValues:
         if time_string[2] != ":" or time_string[5] != ":":
             raise ValueError("Invalid time string.")
 
-        try:
-            hours = int(time_string[0:2], 10)
-        except ValueError:
-            raise ValueError("Unable to parse hours.")
+        hours = self._ParseDigits(time_string[0:2], "Unable to parse hours.")
 
         if hours not in range(0, 24):
             raise ValueError(f"Hours value: {hours:d} out of bounds.")
 
-        try:
-            minutes = int(time_string[3:5], 10)
-        except ValueError:
-            raise ValueError("Unable to parse minutes.")
+        minutes = self._ParseDigits(time_string[3:5], "Unable to parse minutes.")
 
         if minutes not in range(0, 60):
             raise ValueError(f"Minutes value: {minutes:d} out of bounds.")
 
-        try:
-            seconds = int(time_string[6:8], 10)
-        except ValueError:
-            raise ValueError("Unable to parse day of seconds.")
+        seconds = self._ParseDigits(time_string[6:8], "Unable to parse day of seconds.")
 
         # TODO: support a leap second?
         if seconds not in range(0, 60):
@@ -472,11 +473,9 @@ class DateTimeValues:
             if time_fraction_length not in (3, 6, 9):
                 raise ValueError("Invalid time string.")
 
-            try:
-                time_fraction = time_string[9:time_zone_string_index]
-                time_fraction = int(time_fraction, 10)
-            except ValueError:
-                raise ValueError("Unable to parse time fraction.")
+            time_fraction = self._ParseDigits(
+                time_string[9:time_zone_string_index], "Unable to parse time fraction."
+            )
 
             if time_fraction_length == 3:
                 time_fraction *= 1000000
@@ -484,39 +483,13 @@ class DateTimeValues:
                 time_fraction *= 1000
 
             nanoseconds = time_fraction
+        elif time_string_length > 8 and time_zone_string_index != 8:
+            raise ValueError("Invalid time string.")
 
         if time_zone_string_index < time_string_length:
-            if (
-                time_string_length - time_zone_string_index != 6
-                or time_string[time_zone_string_index + 3] != ":"
-            ):
-                raise ValueError("Invalid time string.")
-
-            try:
-                hours_from_utc = int(
-                    time_string[time_zone_string_index + 1 : time_zone_string_index + 3]
-                )
-            except ValueError:
-                raise ValueError("Unable to parse time zone hours offset.")
-
-            if hours_from_utc not in range(0, 15):
-                raise ValueError("Time zone hours offset value out of bounds.")
-
-            try:
-                minutes_from_utc = int(
-                    time_string[time_zone_string_index + 4 : time_zone_string_index + 6]
-                )
-            except ValueError:
-                raise ValueError("Unable to parse time zone minutes offset.")
-
-            if minutes_from_utc not in range(0, 60):
-                raise ValueError("Time zone minutes offset value out of bounds.")
-
-            # pylint: disable=invalid-unary-operand-type
-            time_zone_offset = (hours_from_utc * 60) + minutes_from_utc
-
-            if time_string[time_zone_string_index] == "-":
-                time_zone_offset = -time_zone_offset
+            time_zone_offset = self._ParseTimeZoneOffset(
+                time_string[time_zone_string_index:]
+            )
 
         return hours, minutes, seconds, nanoseconds, time_zone_offset
 
@@ -532,12 +505,43 @@ class DateTimeValues:
         }
         if self.is_local_time:
             serializable_dict["is_local_time"] = True
+        if self._precision and self._precision != self._DEFAULT_PRECISION:
+            serializable_dict["precision"] = self._precision
         if self._time_zone_offset:
             serializable_dict["time_zone_offset"] = self._time_zone_offset
         if self.time_zone_hint:
             serializable_dict["time_zone_hint"] = self.time_zone_hint
 
         return serializable_dict
+
+    def _FormatTimestamp(self, whole_seconds, date_time_epoch):
+        """Formats whole seconds since an epoch as YYYY-MM-DD hh:mm:ss.
+
+        Args:
+          whole_seconds (int): number of whole seconds since the epoch.
+          date_time_epoch (DateTimeEpoch): date and time of the epoch.
+
+        Returns:
+          str: date and time string formatted as "YYYY-MM-DD hh:mm:ss" or
+              None if the resulting year is negative.
+
+        Raises:
+          ValueError: if the epoch itself is invalid.
+        """
+        number_of_days, hours, minutes, seconds = self._GetTimeValues(whole_seconds)
+        try:
+            year, month, day_of_month = self._GetDateValuesWithEpoch(
+                number_of_days, date_time_epoch
+            )
+        except ValueError as exception:
+            if str(exception).startswith("Year value:"):
+                return None
+            raise
+
+        return (
+            f"{year:04d}-{month:02d}-{day_of_month:02d} "
+            f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+        )
 
     def _GetDateValues(
         self, number_of_days, epoch_year, epoch_month, epoch_day_of_month
@@ -546,7 +550,7 @@ class DateTimeValues:
 
         Args:
           number_of_days (int): number of days since epoch.
-          epoch_year (int): year that is the start of the epoch e.g. 1970.
+          epoch_year (int): year that is the start of the epoch, such as 1970.
           epoch_month (int): month that is the start of the epoch, where
               1 represents January.
           epoch_day_of_month (int): day of month that is the start of the epoch,
@@ -571,11 +575,11 @@ class DateTimeValues:
                 f"Epoch day of month value: {epoch_day_of_month:d} out of bounds."
             )
 
-        # The Gregorian calendar repeats every 400 years (146097 days). A date
-        # before the epoch is determined from the corresponding date a multiple
-        # of 400 years later, so that the number of days is only counted forward.
+        # The Gregorian calendar repeats every 400 years (146097 days). Fold any
+        # large positive or negative day offset into a single 400-year cycle so
+        # the loops below run in constant time.
         number_of_cycles = 0
-        if number_of_days < 0:
+        if number_of_days < 0 or number_of_days >= self._DAYS_PER_GREGORIAN_CYCLE:
             number_of_cycles, number_of_days = divmod(
                 number_of_days, self._DAYS_PER_GREGORIAN_CYCLE
             )
@@ -704,38 +708,11 @@ class DateTimeValues:
 
         return self._cached_date_time_values[1:]
 
-    def _GetDayOfYear(self, year, month, day_of_month):
-        """Retrieves the day of the year for a specific day of a month in a year.
-
-        Args:
-          year (int): year e.g. 1970.
-          month (int): month, where 1 represents January.
-          day_of_month (int): day of the month, where 1 represents the first day.
-
-        Returns:
-          int: day of year.
-
-        Raises:
-          ValueError: if the month or day of month value is out of bounds.
-        """
-        if month not in range(1, 13):
-            raise ValueError("Month value out of bounds.")
-
-        days_per_month = self._GetDaysPerMonth(year, month)
-        if day_of_month < 1 or day_of_month > days_per_month:
-            raise ValueError("Day of month value out of bounds.")
-
-        day_of_year = day_of_month
-        for past_month in range(1, month):
-            day_of_year += self._GetDaysPerMonth(year, past_month)
-
-        return day_of_year
-
     def _GetDaysPerMonth(self, year, month):
         """Retrieves the number of days in a month of a specific year.
 
         Args:
-          year (int): year e.g. 1970.
+          year (int): year, such as 1970.
           month (int): month, where 1 represents January.
 
         Returns:
@@ -748,7 +725,7 @@ class DateTimeValues:
             raise ValueError("Month value out of bounds.")
 
         days_per_month = definitions.DAYS_PER_MONTH[month - 1]
-        if month == 2 and (self._is_delta or self._IsLeapYear(year)):
+        if month == 2 and self._IsLeapYear(year):
             days_per_month += 1
 
         return days_per_month
@@ -768,7 +745,7 @@ class DateTimeValues:
         """Retrieves the number of days in a century.
 
         Args:
-          year (int): year in the century e.g. 1970.
+          year (int): year in the century, such as 1970.
 
         Returns:
           int: number of (remaining) days in the century.
@@ -782,10 +759,6 @@ class DateTimeValues:
         year, _ = divmod(year, 100)
         year *= 100
 
-        number_of_days = definitions.DAYS_PER_CENTURY.get(year)
-        if number_of_days is not None:
-            return number_of_days
-
         if self._IsLeapYear(year):
             return 36525
         return 36524
@@ -794,15 +767,11 @@ class DateTimeValues:
         """Retrieves the number of days in a specific year.
 
         Args:
-          year (int): year e.g. 1970.
+          year (int): year, such as 1970.
 
         Returns:
           int: number of days in the year.
         """
-        number_of_days = definitions.DAYS_PER_YEAR.get(year)
-        if number_of_days is not None:
-            return number_of_days
-
         if self._IsLeapYear(year):
             return 366
         return 365
@@ -813,7 +782,7 @@ class DateTimeValues:
         """Retrieves the number of seconds from the date and time elements.
 
         Args:
-          year (int): year e.g. 1970.
+          year (int): year, such as 1970.
           month (int): month, where 1 represents January.
           day_of_month (int): day of the month, where 1 represents the first day.
           hours (int): hours.
@@ -846,9 +815,21 @@ class DateTimeValues:
         elif seconds not in range(0, 60):
             raise ValueError(f"Seconds value: {seconds!s} out of bounds.")
 
-        number_of_days = definitions.DAYS_PER_YEAR_IN_POSIX_EPOCH.get(year)
-        if number_of_days is None:
+        if not isinstance(year, int):
             raise ValueError(f"Year value: {year!s} out of bounds.")
+
+        previous_year = year - 1
+        days_before_year = (
+            (year * 365)
+            + (previous_year // 4)
+            - (previous_year // 100)
+            + (previous_year // 400)
+            + 1
+        )
+        number_of_days = days_before_year - self._DAYS_BEFORE_POSIX_EPOCH
+
+        if month not in range(1, 13):
+            raise ValueError("Month value out of bounds.")
 
         number_of_days += sum(
             definitions.DAYS_PER_MONTH[index] for index in range(month - 1)
@@ -857,6 +838,9 @@ class DateTimeValues:
             number_of_days += 1
 
         days_per_month = self._GetDaysPerMonth(year, month)
+        if month == 2 and self._is_delta:
+            days_per_month = 29
+
         if day_of_month < 1 or day_of_month > days_per_month:
             raise ValueError(f"Day of month value: {day_of_month:d} out of bounds.")
 
@@ -886,13 +870,43 @@ class DateTimeValues:
         """Determines if a year is a leap year.
 
         Args:
-          year (int): year e.g. 1970.
+          year (int): year, such as 1970.
 
         Returns:
           bool: True if the year is a leap year.
         """
         # pylint: disable=consider-using-ternary
         return (year % 4 == 0 and year % 100 != 0) or year % 400 == 0
+
+    @classmethod
+    def _ParseDigits(cls, value_string, error_message):
+        """Parses a string of ASCII digits into an integer.
+
+        Args:
+          value_string (str): string containing only ASCII digits.
+          error_message (str): error message if parsing fails.
+
+        Returns:
+          int: parsed integer value.
+
+        Raises:
+          ValueError: if the string does not consist solely of ASCII digits.
+        """
+        return time_string_parsers.ParseDigits(value_string, error_message)
+
+    def _ParseTimeZoneOffset(self, time_zone_string):
+        """Parses a [+-]hh:mm time zone offset string into minutes.
+
+        Args:
+          time_zone_string (str): time zone offset string formatted as [+-]hh:mm.
+
+        Returns:
+          int: time zone offset in minutes from UTC.
+
+        Raises:
+          ValueError: if the time zone offset string is invalid or out of bounds.
+        """
+        return time_string_parsers.ParseTimeZoneOffset(time_zone_string)
 
     @abc.abstractmethod
     def CopyFromDateTimeString(self, time_string):
@@ -910,6 +924,40 @@ class DateTimeValues:
         Raises:
           ValueError: if the time string is invalid or not supported.
         """
+
+    @abc.abstractmethod
+    def CopyToDateTimeString(self):
+        """Copies the date time value to a date and time string.
+
+        Returns:
+          str: date and time value formatted as: "YYYY-MM-DD hh:mm:ss.######" or
+              None if the timestamp cannot be copied to a date and time string.
+        """
+
+    def CopyToDateTimeStringISO8601(self):
+        """Copies the date time value to an ISO 8601 date and time string.
+
+        Returns:
+          str: date and time value formatted as an ISO 8601 date and time string or
+              None if the timestamp cannot be copied to a date and time string.
+        """
+        date_time_string = self.CopyToDateTimeString()
+        if date_time_string:
+            date_time_string = date_time_string.replace(" ", "T")
+
+            if self._time_zone_offset is not None or not self.is_local_time:
+                time_zone_offset = self._time_zone_offset or 0
+                time_zone_offset_sign = "-" if time_zone_offset < 0 else "+"
+                time_zone_offset_hours, time_zone_offset_minutes = divmod(
+                    abs(time_zone_offset), 60
+                )
+
+                date_time_string = (
+                    f"{date_time_string:s}{time_zone_offset_sign:s}"
+                    f"{time_zone_offset_hours:02d}:{time_zone_offset_minutes:02d}"
+                )
+
+        return date_time_string
 
     def CopyToPosixTimestamp(self):
         """Copies the date time value to a POSIX timestamp.
@@ -934,54 +982,17 @@ class DateTimeValues:
         if normalized_timestamp is None:
             return None, None
 
+        posix_timestamp = int(normalized_timestamp)
+
         remainder_multiplier = self._REMAINDER_MULTIPLIER.get(self._precision)
         if not remainder_multiplier:
             remainder = None
-        elif normalized_timestamp >= 0:
-            remainder = int((normalized_timestamp % 1) * remainder_multiplier)
         else:
-            remainder = int((normalized_timestamp % 1) * -remainder_multiplier)
+            remainder = int((abs(normalized_timestamp) % 1) * remainder_multiplier)
+            if normalized_timestamp < 0 and posix_timestamp == 0:
+                remainder = -remainder
 
-        return int(normalized_timestamp), remainder
-
-    @abc.abstractmethod
-    def CopyToDateTimeString(self):
-        """Copies the date time value to a date and time string.
-
-        Returns:
-          str: date and time value formatted as: "YYYY-MM-DD hh:mm:ss.######" or
-              None if the timestamp cannot be copied to a date and time string.
-        """
-
-    def CopyToDateTimeStringISO8601(self):
-        """Copies the date time value to an ISO 8601 date and time string.
-
-        Returns:
-          str: date and time value formatted as an ISO 8601 date and time string or
-              None if the timestamp cannot be copied to a date and time string.
-        """
-        date_time_string = self.CopyToDateTimeString()
-        if date_time_string:
-            date_time_string = date_time_string.replace(" ", "T")
-
-            if self._time_zone_offset is not None or not self.is_local_time:
-                time_zone_offset_hours, time_zone_offset_minutes = divmod(
-                    self._time_zone_offset or 0, 60
-                )
-                if time_zone_offset_hours >= 0:
-                    time_zone_offset_sign = "+"
-                else:
-                    time_zone_offset_sign = "-"
-                    time_zone_offset_hours *= -1
-
-                time_zone_string = (
-                    f"{time_zone_offset_hours:02d}:{time_zone_offset_minutes:02d}"
-                )
-                date_time_string = time_zone_offset_sign.join(
-                    [date_time_string, time_zone_string]
-                )
-
-        return date_time_string
+        return posix_timestamp, remainder
 
     @abc.abstractmethod
     def CopyToSerializableDict(self):
@@ -1054,3 +1065,161 @@ class DateTimeValues:
         """
         _, _, _, hours, minutes, seconds = self._GetDateWithTimeOfDay()
         return hours, minutes, seconds
+
+
+class IntegerTimestamp(DateTimeValues):
+    """Shared base class for integer-tick timestamps relative to an epoch."""
+
+    _EPOCH = None
+    _FRACTION_DIGITS = 0
+    _MAX_TIMESTAMP = None
+    _MAX_YEAR = None
+    _MIN_TIMESTAMP = None
+    _MIN_YEAR = None
+    _POSIX_OFFSET_SECONDS = 0
+    _TICKS_PER_SECOND = 1
+    _VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE = False
+
+    def __init__(self, precision=None, time_zone_offset=None, timestamp=None):
+        """Initializes an integer-tick timestamp.
+
+        Args:
+          precision (Optional[str]): precision of the date and time value, which
+              should be one of the PRECISION_VALUES in definitions.
+          time_zone_offset (Optional[int]): time zone offset in number of minutes
+              from UTC or None if not set.
+          timestamp (Optional[int]): integer timestamp value.
+        """
+        super().__init__(
+            precision=precision,
+            time_zone_offset=time_zone_offset,
+        )
+        self._timestamp = timestamp
+
+    @property
+    def timestamp(self):
+        """int: timestamp value or None if not set."""
+        return self._timestamp
+
+    def _GetNormalizedTimestamp(self):
+        """Retrieves the normalized timestamp.
+
+        Returns:
+          decimal.Decimal: normalized timestamp, which contains the number of
+              seconds since January 1, 1970 00:00:00 and a fraction of second used
+              for increased precision, or None if the normalized timestamp cannot be
+              determined.
+        """
+        if self._normalized_timestamp is None:
+            if self._IsTimestampInBounds(self._timestamp):
+                self._normalized_timestamp = decimal.Decimal(self._timestamp)
+                if self._TICKS_PER_SECOND != 1:
+                    self._normalized_timestamp /= self._TICKS_PER_SECOND
+                if self._POSIX_OFFSET_SECONDS:
+                    self._normalized_timestamp -= self._POSIX_OFFSET_SECONDS
+                if self._time_zone_offset:
+                    self._normalized_timestamp -= self._time_zone_offset * 60
+
+        return self._normalized_timestamp
+
+    @classmethod
+    def _IsTimestampInBounds(cls, timestamp):
+        """Checks whether a timestamp value is within the class bounds.
+
+        Args:
+          timestamp (Optional[int]): timestamp value to check.
+
+        Returns:
+          bool: True if timestamp is set and within bounds.
+        """
+        if timestamp is None:
+            return False
+        if cls._MIN_TIMESTAMP is not None and timestamp < cls._MIN_TIMESTAMP:
+            return False
+        if cls._MAX_TIMESTAMP is not None and timestamp > cls._MAX_TIMESTAMP:
+            return False
+        return True
+
+    def CopyFromDateTimeString(self, time_string):
+        """Copies a timestamp from a date and time string.
+
+        Args:
+          time_string (str): date and time value formatted as:
+              YYYY-MM-DD hh:mm:ss.######[+-]##:##
+
+              Where # are numeric digits ranging from 0 to 9 and the seconds
+              fraction can be either 3, 6 or 9 digits. The time of day, seconds
+              fraction and time zone offset are optional. The default time zone
+              is UTC.
+
+        Raises:
+          ValueError: if the time string is invalid or not supported.
+        """
+        date_time_values = self._CopyDateTimeFromString(time_string)
+
+        year = date_time_values.get("year", 0)
+        month = date_time_values.get("month", 0)
+        day_of_month = date_time_values.get("day_of_month", 0)
+        hours = date_time_values.get("hours", 0)
+        minutes = date_time_values.get("minutes", 0)
+        seconds = date_time_values.get("seconds", 0)
+        nanoseconds = date_time_values.get("nanoseconds", 0)
+        time_zone_offset = date_time_values.get("time_zone_offset")
+
+        if (self._MIN_YEAR is not None and year < self._MIN_YEAR) or (
+            self._MAX_YEAR is not None and year > self._MAX_YEAR
+        ):
+            raise ValueError(f"Year value not supported: {year!s}.")
+
+        timestamp = self._GetNumberOfSecondsFromElements(
+            year, month, day_of_month, hours, minutes, seconds
+        )
+        timestamp += self._POSIX_OFFSET_SECONDS
+        if self._TICKS_PER_SECOND != 1:
+            nanoseconds_per_tick = (
+                definitions.NANOSECONDS_PER_SECOND // self._TICKS_PER_SECOND
+            )
+            subseconds, _ = divmod(nanoseconds, nanoseconds_per_tick)
+            timestamp = (timestamp * self._TICKS_PER_SECOND) + subseconds
+
+        if self._VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE and not self._IsTimestampInBounds(
+            timestamp
+        ):
+            raise ValueError("Date time value not supported.")
+
+        self._normalized_timestamp = None
+        self._timestamp = timestamp
+        self._time_zone_offset = time_zone_offset
+
+    def CopyToDateTimeString(self):
+        """Copies the timestamp to a date and time string.
+
+        Returns:
+          str: date and time value formatted as: "YYYY-MM-DD hh:mm:ss" with an
+              optional fractional part, or None if the timestamp is missing or
+              invalid.
+        """
+        if not self._IsTimestampInBounds(self._timestamp):
+            return None
+
+        if self._TICKS_PER_SECOND == 1:
+            return self._FormatTimestamp(self._timestamp, self._EPOCH)
+
+        timestamp, subseconds = divmod(self._timestamp, self._TICKS_PER_SECOND)
+        date_time_string = self._FormatTimestamp(timestamp, self._EPOCH)
+        if date_time_string is None:
+            return None
+
+        return f"{date_time_string:s}.{subseconds:0{self._FRACTION_DIGITS:d}d}"
+
+    def CopyToSerializableDict(self):
+        """Copies the date time value to a serializable dictionary.
+
+        Returns:
+          dict[str, object]: serializable dictionary.
+        """
+        serializable_dict = self._CreateSerializableDict()
+
+        serializable_dict["timestamp"] = self._timestamp
+
+        return serializable_dict

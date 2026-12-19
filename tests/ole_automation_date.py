@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import ole_automation_date
 
 
-class OLEAutomationDateEpochTest(unittest.TestCase):
-    """Tests for the OLE Automation date epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        ole_automation_date_epoch = ole_automation_date.OLEAutomationDateEpoch()
-        self.assertIsNotNone(ole_automation_date_epoch)
-
-
 class OLEAutomationDateTest(unittest.TestCase):
     """Tests for the OLE Automation date."""
 
@@ -68,21 +59,27 @@ class OLEAutomationDateTest(unittest.TestCase):
         normalized_timestamp = ole_automation_date_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
 
+        for non_finite in (float("nan"), float("inf"), float("-inf")):
+            ole_automation_date_object = ole_automation_date.OLEAutomationDate(
+                timestamp=non_finite
+            )
+            self.assertIsNone(ole_automation_date_object._GetNormalizedTimestamp())
+
     def testCopyFromDateTimeString(self):
         """Tests the CopyFromDateTimeString function."""
         ole_automation_date_object = ole_automation_date.OLEAutomationDate()
 
         ole_automation_date_object.CopyFromDateTimeString("2017-11-05")
         self.assertEqual(ole_automation_date_object._timestamp, 43044.0)
-        self.assertEqual(ole_automation_date_object._time_zone_offset, None)
+        self.assertIsNone(ole_automation_date_object._time_zone_offset)
 
         ole_automation_date_object.CopyFromDateTimeString("2017-11-05 11:32:00")
         self.assertEqual(ole_automation_date_object._timestamp, 43044.48055555555)
-        self.assertEqual(ole_automation_date_object._time_zone_offset, None)
+        self.assertIsNone(ole_automation_date_object._time_zone_offset)
 
         ole_automation_date_object.CopyFromDateTimeString("2017-11-05 11:32:00.546875")
         self.assertEqual(ole_automation_date_object._timestamp, 43044.480561885124)
-        self.assertEqual(ole_automation_date_object._time_zone_offset, None)
+        self.assertIsNone(ole_automation_date_object._time_zone_offset)
 
         ole_automation_date_object.CopyFromDateTimeString(
             "2017-11-05 11:32:00.546875-01:00"
@@ -98,7 +95,7 @@ class OLEAutomationDateTest(unittest.TestCase):
 
         ole_automation_date_object.CopyFromDateTimeString("1900-01-01 00:00:00")
         self.assertEqual(ole_automation_date_object._timestamp, 2.0)
-        self.assertEqual(ole_automation_date_object._time_zone_offset, None)
+        self.assertIsNone(ole_automation_date_object._time_zone_offset)
 
         ole_automation_date_object.CopyFromDateTimeString("1899-12-29 06:00:00")
         self.assertEqual(ole_automation_date_object._timestamp, -1.25)
@@ -139,6 +136,18 @@ class OLEAutomationDateTest(unittest.TestCase):
 
         date_time_string = ole_automation_date_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
+
+        for invalid_value in (float("nan"), float("inf"), float("-inf"), 1e308, -1e9):
+            ole_automation_date_object = ole_automation_date.OLEAutomationDate(
+                timestamp=invalid_value
+            )
+            self.assertIsNone(ole_automation_date_object.CopyToDateTimeString())
+
+        # Large finite timestamps complete without hanging.
+        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
+            timestamp=8.0e174
+        )
+        self.assertIsNotNone(ole_automation_date_object.CopyToDateTimeString())
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""

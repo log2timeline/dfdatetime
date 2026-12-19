@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import posix_time
 
 
-class PosixTimeEpochTest(unittest.TestCase):
-    """Tests for the POSIX time epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        posix_epoch = posix_time.PosixTimeEpoch()
-        self.assertIsNotNone(posix_epoch)
-
-
 class PosixTimeTest(unittest.TestCase):
     """Tests for the POSIX timestamp."""
 
@@ -73,15 +64,15 @@ class PosixTimeTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(posix_time_object._timestamp, 1281571200)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(posix_time_object._timestamp, 1281647191)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(posix_time_object._timestamp, 1281647191)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
         self.assertEqual(posix_time_object._timestamp, 1281647191)
@@ -93,7 +84,7 @@ class PosixTimeTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(posix_time_object._timestamp, -11644387200)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -112,6 +103,14 @@ class PosixTimeTest(unittest.TestCase):
         date_time_string = posix_time_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
 
+        posix_time_object = posix_time.PosixTime(timestamp=-62167219201)
+        self.assertIsNone(posix_time_object.CopyToDateTimeString())
+
+        posix_time_object = posix_time.PosixTime(timestamp=(1 << 63) - 1)
+        self.assertEqual(
+            posix_time_object.CopyToDateTimeString(), "292277026596-12-04 15:30:07"
+        )
+
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""
         posix_time_object = posix_time.PosixTime(timestamp=1281643591)
@@ -123,6 +122,24 @@ class PosixTimeTest(unittest.TestCase):
 
         date_time_string = posix_time_object.CopyToDateTimeStringISO8601()
         self.assertEqual(date_time_string, "1601-01-01T01:25:54+00:00")
+
+    def testCopyToDateTimeStringISO8601WithTimeZoneOffsets(self):
+        """Tests that ISO 8601 preserves signed offsets with minute components."""
+        for time_zone_offset, expected_offset in (
+            (-210, "-03:30"),
+            (-195, "-03:15"),
+            (-30, "-00:30"),
+            (-60, "-01:00"),
+            (345, "+05:45"),
+        ):
+            with self.subTest(time_zone_offset=time_zone_offset):
+                posix_time_object = posix_time.PosixTime(
+                    time_zone_offset=time_zone_offset, timestamp=1281643591
+                )
+                date_time_string = posix_time_object.CopyToDateTimeStringISO8601()
+                self.assertEqual(
+                    date_time_string, f"2010-08-12T20:06:31{expected_offset:s}"
+                )
 
     def testCopyToPosixTimestampWithFractionOfSecond(self):
         """Tests the CopyToPosixTimestampWithFractionOfSecond function."""
@@ -246,15 +263,15 @@ class PosixTimeInMillisecondsTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(posix_time_object._timestamp, 1281571200000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(posix_time_object._timestamp, 1281647191000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546")
         self.assertEqual(posix_time_object._timestamp, 1281647191546)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546-01:00")
         self.assertEqual(posix_time_object._timestamp, 1281647191546)
@@ -266,7 +283,7 @@ class PosixTimeInMillisecondsTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(posix_time_object._timestamp, -11644387200000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -311,6 +328,20 @@ class PosixTimeInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(posix_timestamp, -11644468446)
         self.assertEqual(fraction_of_second, 327)
+
+        posix_time_object = posix_time.PosixTimeInMilliseconds(timestamp=-250)
+        posix_timestamp, fraction_of_second = (
+            posix_time_object.CopyToPosixTimestampWithFractionOfSecond()
+        )
+        self.assertEqual(posix_timestamp, 0)
+        self.assertEqual(fraction_of_second, -250)
+
+        posix_time_object = posix_time.PosixTimeInMilliseconds(timestamp=250)
+        posix_timestamp, fraction_of_second = (
+            posix_time_object.CopyToPosixTimestampWithFractionOfSecond()
+        )
+        self.assertEqual(posix_timestamp, 0)
+        self.assertEqual(fraction_of_second, 250)
 
         posix_time_object = posix_time.PosixTimeInMilliseconds()
 
@@ -426,15 +457,15 @@ class PosixTimeInMicrosecondsTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(posix_time_object._timestamp, 1281571200000000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(posix_time_object._timestamp, 1281647191000000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(posix_time_object._timestamp, 1281647191546875)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
         self.assertEqual(posix_time_object._timestamp, 1281647191546875)
@@ -446,7 +477,7 @@ class PosixTimeInMicrosecondsTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(posix_time_object._timestamp, -11644387200000000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -606,15 +637,15 @@ class PosixTimeInNanoSecondsTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(posix_time_object.timestamp, 1281571200000000000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(posix_time_object.timestamp, 1281647191000000000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.654321")
         self.assertEqual(posix_time_object.timestamp, 1281647191654321000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
         posix_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.654321-01:00")
         self.assertEqual(posix_time_object.timestamp, 1281647191654321000)
@@ -626,7 +657,7 @@ class PosixTimeInNanoSecondsTest(unittest.TestCase):
 
         posix_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(posix_time_object.timestamp, -11644387200000000000)
-        self.assertEqual(posix_time_object._time_zone_offset, None)
+        self.assertIsNone(posix_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

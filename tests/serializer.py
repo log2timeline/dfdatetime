@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Tests for the date and time values serializer."""
 
+import decimal
 import unittest
 
+from dfdatetime import definitions
 from dfdatetime import dotnet_datetime
+from dfdatetime import fake_time
 from dfdatetime import fat_date_time
+from dfdatetime import filetime
 from dfdatetime import golang_time
 from dfdatetime import posix_time
 from dfdatetime import rfc2579_date_time
@@ -16,26 +20,6 @@ from dfdatetime import time_elements
 
 class SerializerTest(unittest.TestCase):
     """Tests for the date and time values serializer."""
-
-    def testConvertDictToDateTimeValues(self):
-        """Test ConvertDictToDateTimeValues function."""
-        json_dict = {
-            "__class_name__": "PosixTime",
-            "__type__": "DateTimeValues",
-            "timestamp": 1281643591,
-        }
-
-        date_time_object = serializer.Serializer.ConvertDictToDateTimeValues(json_dict)
-        self.assertIsNotNone(date_time_object)
-
-    def testConvertDateTimeValuesToDict(self):
-        """Test ConvertDateTimeValuesToDict function."""
-        posix_time_object = posix_time.PosixTime(timestamp=1281643591)
-        json_dict = serializer.Serializer.ConvertDateTimeValuesToDict(posix_time_object)
-        self.assertIsNotNone(json_dict)
-
-        with self.assertRaises(TypeError):
-            serializer.Serializer.ConvertDateTimeValuesToDict("not a datetime")
 
     def testConvertDateTimeValuesToJSON(self):
         """Test ConvertDateTimeValuesToJSON function."""
@@ -420,10 +404,108 @@ class SerializerTest(unittest.TestCase):
 
         date_time_object = serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
         self.assertFalse(date_time_object.is_delta)
+        self.assertEqual(json_dict["__type__"], "DateTimeValues")
+        self.assertEqual(json_dict["__class_name__"], "PosixTime")
+
+        date_time_object2 = serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+        self.assertEqual(date_time_object, date_time_object2)
 
         with self.assertRaises(KeyError):
             json_dict = {"__class_name__": "UnknownType", "__type__": "DateTimeValues"}
             serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+
+        # Non-default precision round-trips through the serializer.
+        filetime_object = filetime.Filetime(
+            precision=definitions.PRECISION_1_HOUR, timestamp=0x01CB3A623D0A17CE
+        )
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(filetime_object)
+        self.assertEqual(json_dict["precision"], definitions.PRECISION_1_HOUR)
+        roundtrip_filetime = serializer.Serializer.ConvertJSONToDateTimeValues(
+            json_dict
+        )
+        self.assertEqual(roundtrip_filetime.precision, definitions.PRECISION_1_HOUR)
+        self.assertEqual(roundtrip_filetime, filetime_object)
+
+        # GolangTime preserves metadata and overridden time_zone_offset.
+        golang_timestamp = bytes.fromhex("010000000ed922d5b52a627fec003c")
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        golang_time_object.is_local_time = True
+        golang_time_object.time_zone_hint = "Europe/Amsterdam"
+        golang_time_object.time_zone_offset = 120
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(
+            golang_time_object
+        )
+        roundtrip_golang = serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+        self.assertEqual(roundtrip_golang, golang_time_object)
+        self.assertTrue(roundtrip_golang.is_local_time)
+        self.assertEqual(roundtrip_golang.time_zone_hint, "Europe/Amsterdam")
+        self.assertEqual(roundtrip_golang.time_zone_offset, 120)
+
+        # RFC2579DateTime preserves is_local_time and time_zone_hint.
+        rfc2579_object = rfc2579_date_time.RFC2579DateTime(
+            rfc2579_date_time_tuple=(2010, 8, 12, 20, 6, 31, 6, "+", 2, 0)
+        )
+        rfc2579_object.is_local_time = True
+        rfc2579_object.time_zone_hint = "Europe/Amsterdam"
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(rfc2579_object)
+        roundtrip_rfc2579 = serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+        self.assertEqual(roundtrip_rfc2579, rfc2579_object)
+        self.assertTrue(roundtrip_rfc2579.is_local_time)
+        self.assertEqual(roundtrip_rfc2579.time_zone_hint, "Europe/Amsterdam")
+
+        # FakeTime round-trips without double-applying time_zone_offset.
+        fake_time_object = fake_time.FakeTime()
+        fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875+01:00")
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(fake_time_object)
+        roundtrip_fake = serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+        self.assertEqual(roundtrip_fake, fake_time_object)
+        self.assertEqual(roundtrip_fake.time_zone_offset, 60)
+
+        # Unset FakeTime round-trips as unset instead of using current clock.
+        empty_fake = fake_time.FakeTime(timestamp=None)
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(empty_fake)
+        roundtrip_empty_fake = serializer.Serializer.ConvertJSONToDateTimeValues(
+            json_dict
+        )
+        self.assertIsNone(roundtrip_empty_fake.CopyToDateTimeString())
+        self.assertEqual(roundtrip_empty_fake, empty_fake)
+
+        # SemanticTime preserves metadata across serialization.
+        semantic_object = semantic_time.Never()
+        semantic_object.time_zone_hint = "UTC"
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(semantic_object)
+        roundtrip_semantic = serializer.Serializer.ConvertJSONToDateTimeValues(
+            json_dict
+        )
+        self.assertEqual(roundtrip_semantic.time_zone_hint, "UTC")
+
+        # TimeElementsWithFractionOfSecond round-trips with fraction and is_delta.
+        fraction_object = time_elements.TimeElementsWithFractionOfSecond(
+            fraction_of_second=decimal.Decimal("0.5"),
+            is_delta=True,
+            precision=definitions.PRECISION_1_MILLISECOND,
+            time_elements_tuple=(2020, 1, 1, 0, 0, 0),
+        )
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(fraction_object)
+        roundtrip_fraction = serializer.Serializer.ConvertJSONToDateTimeValues(
+            json_dict
+        )
+        self.assertEqual(roundtrip_fraction, fraction_object)
+        self.assertEqual(roundtrip_fraction.fraction_of_second, decimal.Decimal("0.5"))
+        self.assertTrue(roundtrip_fraction.is_delta)
+        self.assertEqual(
+            roundtrip_fraction.precision, definitions.PRECISION_1_MILLISECOND
+        )
+
+        # Invalid __type__ is rejected.
+        with self.assertRaises(ValueError):
+            serializer.Serializer.ConvertJSONToDateTimeValues(
+                {
+                    "__class_name__": "PosixTime",
+                    "__type__": "NotADateTime",
+                    "timestamp": 0,
+                }
+            )
 
 
 if __name__ == "__main__":

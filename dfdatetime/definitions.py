@@ -16,25 +16,31 @@ CENTISECONDS_PER_SECOND = 100
 
 MILLISECONDS_PER_SECOND = 1000
 
-DECIMICROSECONDS_PER_SECOND = 10000
+DECIMILLISECONDS_PER_SECOND = 10000
 
-MICROSECONDS_PER_DAY = 86400000000
 MICROSECONDS_PER_SECOND = 1000000
-MICROSECONDS_PER_DECISECOND = 100000
-MICROSECONDS_PER_MILLISECOND = 1000
+
+HUNDRED_NANOSECONDS_PER_SECOND = 10000000
 
 NANOSECONDS_PER_DAY = 86400000000000
 NANOSECONDS_PER_SECOND = 1000000000
 NANOSECONDS_PER_DECISECOND = 100000000
 NANOSECONDS_PER_CENTISECOND = 10000000
 NANOSECONDS_PER_MILLISECOND = 1000000
-NANOSECONDS_PER_DECIMILISECOND = 100000
+NANOSECONDS_PER_DECIMILLISECOND = 100000
 NANOSECONDS_PER_MICROSECOND = 1000
+
+INT64_MIN = -(1 << 63)
+INT64_MAX = (1 << 63) - 1
+
+UINT32_MAX = (1 << 32) - 1
+UINT60_MAX = (1 << 60) - 1
+UINT64_MAX = (1 << 64) - 1
 
 PRECISION_1_DAY = "1d"
 PRECISION_1_HOUR = "1h"
 PRECISION_1_NANOSECOND = "1ns"
-PRECISION_10_NANOSECONDS = "10s"
+PRECISION_10_NANOSECONDS = "10ns"
 PRECISION_100_NANOSECONDS = "100ns"
 PRECISION_1_MICROSECOND = "1us"
 PRECISION_10_MICROSECONDS = "10us"
@@ -64,34 +70,3 @@ PRECISION_VALUES = frozenset(
         PRECISION_2_SECONDS,
     ]
 )
-
-# Create a days per century lookup table.
-DAYS_PER_CENTURY = {}
-for year in range(-10000, 10000, 100):
-    if (year % 4 == 0 and year % 100 != 0) or year % 400 == 0:
-        number_of_days = 36525
-    else:
-        number_of_days = 36524
-    DAYS_PER_CENTURY[year] = number_of_days
-
-# Create a days per year lookup table.
-DAYS_PER_YEAR = {}
-for year in range(-10000, 10000, 1):
-    if (year % 4 == 0 and year % 100 != 0) or year % 400 == 0:
-        number_of_days = 366
-    else:
-        number_of_days = 365
-    DAYS_PER_YEAR[year] = number_of_days
-
-# Create a days per year in POSIX epoch lookup table.
-DAYS_PER_YEAR_IN_POSIX_EPOCH = {}
-
-number_of_days = 0
-for year in range(1969, -10000, -1):
-    number_of_days -= DAYS_PER_YEAR[year]
-    DAYS_PER_YEAR_IN_POSIX_EPOCH[year] = number_of_days
-
-number_of_days = 0
-for year in range(1970, 10000, 1):
-    DAYS_PER_YEAR_IN_POSIX_EPOCH[year] = number_of_days
-    number_of_days += DAYS_PER_YEAR[year]

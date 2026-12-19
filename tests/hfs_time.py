@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import hfs_time
 
 
-class HFSTimeEpochTest(unittest.TestCase):
-    """Tests for the HFS time epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        hfs_time_epoch = hfs_time.HFSTimeEpoch()
-        self.assertIsNotNone(hfs_time_epoch)
-
-
 class HFSTimeTest(unittest.TestCase):
     """Tests for the HFS timestamp."""
 
@@ -68,15 +59,15 @@ class HFSTimeTest(unittest.TestCase):
 
         hfs_time_object.CopyFromDateTimeString("2013-08-01")
         self.assertEqual(hfs_time_object._timestamp, 3458160000)
-        self.assertEqual(hfs_time_object._time_zone_offset, None)
+        self.assertIsNone(hfs_time_object._time_zone_offset)
 
         hfs_time_object.CopyFromDateTimeString("2013-08-01 15:25:28")
         self.assertEqual(hfs_time_object._timestamp, 3458215528)
-        self.assertEqual(hfs_time_object._time_zone_offset, None)
+        self.assertIsNone(hfs_time_object._time_zone_offset)
 
         hfs_time_object.CopyFromDateTimeString("2013-08-01 15:25:28.546875")
         self.assertEqual(hfs_time_object._timestamp, 3458215528)
-        self.assertEqual(hfs_time_object._time_zone_offset, None)
+        self.assertIsNone(hfs_time_object._time_zone_offset)
 
         hfs_time_object.CopyFromDateTimeString("2013-08-01 15:25:28.546875-01:00")
         self.assertEqual(hfs_time_object._timestamp, 3458215528)
@@ -88,10 +79,13 @@ class HFSTimeTest(unittest.TestCase):
 
         hfs_time_object.CopyFromDateTimeString("1904-01-02 00:00:00")
         self.assertEqual(hfs_time_object._timestamp, 86400)
-        self.assertEqual(hfs_time_object._time_zone_offset, None)
+        self.assertIsNone(hfs_time_object._time_zone_offset)
 
         with self.assertRaises(ValueError):
             hfs_time_object.CopyFromDateTimeString("1600-01-02 00:00:00")
+
+        with self.assertRaises(ValueError):
+            hfs_time_object.CopyFromDateTimeString("2040-12-31 00:00:00")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

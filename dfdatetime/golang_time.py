@@ -8,14 +8,6 @@ from dfdatetime import factory
 from dfdatetime import interface
 
 
-class GolangTimeEpoch(interface.DateTimeEpoch):
-    """Golang time.Time epoch."""
-
-    def __init__(self):
-        """Initializes a Golang time.Time epoch."""
-        super().__init__(1, 1, 1)
-
-
 class GolangTime(interface.DateTimeValues):
     """Golang time.Time timestamp.
 
@@ -50,13 +42,15 @@ class GolangTime(interface.DateTimeValues):
       is_local_time (bool): True if the date and time value is in local time
     """
 
+    _DEFAULT_PRECISION = definitions.PRECISION_1_NANOSECOND
+
     # The delta between January 1, 1970 (unix epoch) and January 1, 1
     # (Golang epoch).
     _GOLANG_TO_POSIX_BASE = (
         (1969 * 365) + (1969 // 4) - (1969 // 100) + (1969 // 400)
     ) * definitions.SECONDS_PER_DAY
 
-    _EPOCH = GolangTimeEpoch()
+    _EPOCH = interface.DateTimeEpoch(1, 1, 1)
 
     def __init__(self, golang_timestamp=None, precision=None):
         """Initializes a Golang time.Time timestamp.
@@ -66,19 +60,25 @@ class GolangTime(interface.DateTimeValues):
           precision (Optional[str]): precision of the date and time value, which
               should be one of the PRECISION_VALUES in definitions.
         """
-        number_of_seconds, nanoseconds, time_zone_offset = (None, None, None)
+        number_of_seconds, nanoseconds, time_zone_offset, offset_seconds = (
+            None,
+            None,
+            None,
+            0,
+        )
         if golang_timestamp is not None:
-            number_of_seconds, nanoseconds, time_zone_offset = self._GetNumberOfSeconds(
-                golang_timestamp
+            number_of_seconds, nanoseconds, time_zone_offset, offset_seconds = (
+                self._ParseGolangTimestamp(golang_timestamp)
             )
 
         super().__init__(
-            precision=precision or definitions.PRECISION_1_NANOSECOND,
+            precision=precision,
             time_zone_offset=time_zone_offset,
         )
         # Go stores UTC seconds and a separate offset for the local time.
         # Keep the original offset in case the caller overrides it.
         self._encoded_time_zone_offset = time_zone_offset or 0
+        self._encoded_time_zone_offset_seconds = offset_seconds
         self._golang_timestamp = golang_timestamp
         self._nanoseconds = nanoseconds
         self._number_of_seconds = number_of_seconds
@@ -100,24 +100,21 @@ class GolangTime(interface.DateTimeValues):
         if self._normalized_timestamp is None:
             if (
                 self._number_of_seconds is not None
-                and self._number_of_seconds >= self._GOLANG_TO_POSIX_BASE
                 and self._nanoseconds is not None
-                and self._nanoseconds >= 0
+                and 0 <= self._nanoseconds < definitions.NANOSECONDS_PER_SECOND
             ):
-                self._normalized_timestamp = decimal.Decimal(
-                    self._number_of_seconds - GolangTime._GOLANG_TO_POSIX_BASE
-                )
-                if self._nanoseconds is not None and self._nanoseconds >= 0:
-                    self._normalized_timestamp += (
-                        decimal.Decimal(self._nanoseconds)
-                        / definitions.NANOSECONDS_PER_SECOND
-                    )
-
                 offset_change = (
                     self._time_zone_offset or 0
                 ) - self._encoded_time_zone_offset
-                if offset_change:
-                    self._normalized_timestamp -= offset_change * 60
+                utc_seconds = self._number_of_seconds - (offset_change * 60)
+
+                if utc_seconds >= self._GOLANG_TO_POSIX_BASE:
+                    self._normalized_timestamp = decimal.Decimal(
+                        utc_seconds - GolangTime._GOLANG_TO_POSIX_BASE
+                    ) + (
+                        decimal.Decimal(self._nanoseconds)
+                        / definitions.NANOSECONDS_PER_SECOND
+                    )
 
         return self._normalized_timestamp
 
@@ -130,6 +127,25 @@ class GolangTime(interface.DateTimeValues):
         Returns:
           tuple[int, int, int]: number of seconds since January 1, 1 00:00:00,
               fraction of second in nanoseconds and time zone offset in minutes.
+
+        Raises:
+          ValueError: if the Golang time.Time timestamp could not be parsed.
+        """
+        number_of_seconds, nanoseconds, time_zone_offset, _ = (
+            self._ParseGolangTimestamp(golang_timestamp)
+        )
+        return number_of_seconds, nanoseconds, time_zone_offset
+
+    def _ParseGolangTimestamp(self, golang_timestamp):
+        """Parses a serialized Golang time.Time timestamp.
+
+        Args:
+          golang_timestamp (bytes): the Golang time.Time timestamp.
+
+        Returns:
+          tuple[int, int, int, int]: number of seconds since January 1, 1 00:00:00,
+              fraction of second in nanoseconds, time zone offset in minutes, and
+              sub-minute time zone offset in seconds.
 
         Raises:
           ValueError: if the Golang time.Time timestamp could not be parsed.
@@ -151,7 +167,9 @@ class GolangTime(interface.DateTimeValues):
             number_of_seconds, nanoseconds, time_zone_offset = struct.unpack(
                 ">qih", golang_timestamp[1:15]
             )
-            # TODO: add support for version 2 time zone offset in seconds
+            offset_seconds = 0
+            if version == 2 and time_zone_offset != -1:
+                (offset_seconds,) = struct.unpack(">b", golang_timestamp[15:16])
 
         except (TypeError, struct.error) as exception:
             raise ValueError(
@@ -159,11 +177,19 @@ class GolangTime(interface.DateTimeValues):
                 f"{exception!s}"
             )
 
+        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
+            raise ValueError(f"Nanoseconds value: {nanoseconds:d} out of bounds.")
+
+        if offset_seconds < -59 or offset_seconds > 59:
+            raise ValueError(
+                f"Time zone offset seconds value: {offset_seconds:d} out of bounds."
+            )
+
         # A time zone offset of -1 minute is a special representation for UTC.
         if time_zone_offset == -1:
             time_zone_offset = 0
 
-        return number_of_seconds, nanoseconds, time_zone_offset
+        return number_of_seconds, nanoseconds, time_zone_offset, offset_seconds
 
     def CopyFromDateTimeString(self, time_string):
         """Copies a date time value from a date and time string.
@@ -190,7 +216,7 @@ class GolangTime(interface.DateTimeValues):
         nanoseconds = date_time_values.get("nanoseconds", 0)
         time_zone_offset = date_time_values.get("time_zone_offset")
 
-        if year < 0:
+        if year < 1:
             raise ValueError(f"Year value not supported: {year!s}.")
 
         seconds = self._GetNumberOfSecondsFromElements(
@@ -198,8 +224,19 @@ class GolangTime(interface.DateTimeValues):
         )
         seconds += self._GOLANG_TO_POSIX_BASE
 
+        utc_seconds = seconds - ((time_zone_offset or 0) * 60)
+        if time_zone_offset == -1:
+            raise ValueError("Unsupported time zone offset: -1.")
+
+        encoded_offset = -1 if time_zone_offset is None else time_zone_offset
+        golang_timestamp = struct.pack(
+            ">Bqih", 1, utc_seconds, nanoseconds, encoded_offset
+        )
+
         # A date and time string already represents local time.
         self._encoded_time_zone_offset = 0
+        self._encoded_time_zone_offset_seconds = 0
+        self._golang_timestamp = golang_timestamp
         self._normalized_timestamp = None
         self._number_of_seconds = seconds
         self._nanoseconds = nanoseconds
@@ -212,21 +249,57 @@ class GolangTime(interface.DateTimeValues):
           str: date and time value formatted as: "YYYY-MM-DD hh:mm:ss.######" or
               None if the timestamp cannot be copied to a date and time string.
         """
-        if self._number_of_seconds is None or self._number_of_seconds < 0:
+        if (
+            self._number_of_seconds is None
+            or self._nanoseconds is None
+            or self._nanoseconds < 0
+            or self._nanoseconds >= definitions.NANOSECONDS_PER_SECOND
+        ):
             return None
 
-        local_seconds = self._number_of_seconds + self._encoded_time_zone_offset * 60
+        local_seconds = (
+            self._number_of_seconds
+            + (self._encoded_time_zone_offset * 60)
+            + self._encoded_time_zone_offset_seconds
+        )
         if local_seconds < 0:
             return None
 
-        number_of_days, hours, minutes, seconds = self._GetTimeValues(local_seconds)
-        year, month, day_of_month = self._GetDateValuesWithEpoch(
-            number_of_days, self._EPOCH
-        )
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{self._nanoseconds:09d}"
-        )
+        date_time_string = self._FormatTimestamp(local_seconds, self._EPOCH)
+        if date_time_string is None:
+            return None
+
+        return f"{date_time_string:s}.{self._nanoseconds:09d}"
+
+    def CopyToDateTimeStringISO8601(self):
+        """Copies the Golang time value to an ISO 8601 date and time string.
+
+        Returns:
+          str: date and time value formatted as an ISO 8601 date and time string or
+              None if the timestamp cannot be copied to a date and time string.
+        """
+        if not self._encoded_time_zone_offset_seconds:
+            return super().CopyToDateTimeStringISO8601()
+
+        if (
+            self._number_of_seconds is None
+            or self._nanoseconds is None
+            or self._nanoseconds < 0
+            or self._nanoseconds >= definitions.NANOSECONDS_PER_SECOND
+        ):
+            return None
+
+        offset_change = (self._time_zone_offset or 0) - self._encoded_time_zone_offset
+        utc_seconds = self._number_of_seconds - (offset_change * 60)
+        if utc_seconds < 0:
+            return None
+
+        date_time_string = self._FormatTimestamp(utc_seconds, self._EPOCH)
+        if date_time_string is None:
+            return None
+
+        date_time_string = date_time_string.replace(" ", "T")
+        return f"{date_time_string:s}.{self._nanoseconds:09d}+00:00"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.
@@ -234,11 +307,18 @@ class GolangTime(interface.DateTimeValues):
         Returns:
           dict[str, object]: serializable dictionary.
         """
-        return {
-            "__class_name__": type(self).__name__,
-            "__type__": "DateTimeValues",
-            "golang_timestamp": self._golang_timestamp,
-        }
+        serializable_dict = self._CreateSerializableDict()
+        serializable_dict.pop("time_zone_offset", None)
+
+        if self._golang_timestamp is not None and self._time_zone_offset is not None:
+            (encoded_offset,) = struct.unpack(">h", self._golang_timestamp[13:15])
+            if encoded_offset == -1:
+                encoded_offset = 0
+            if self._time_zone_offset != encoded_offset:
+                serializable_dict["time_zone_offset"] = self._time_zone_offset
+
+        serializable_dict["golang_timestamp"] = self._golang_timestamp
+        return serializable_dict
 
 
 factory.Factory.RegisterDateTimeValues(GolangTime)

@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import delphi_date_time
 
 
-class DelphiDateTimeEpochTest(unittest.TestCase):
-    """Tests for the Delphi TDateTime epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        delphi_date_time_epoch = delphi_date_time.DelphiDateTimeEpoch()
-        self.assertIsNotNone(delphi_date_time_epoch)
-
-
 class DelphiDateTimeInvalidYear(delphi_date_time.DelphiDateTime):
     """Delphi TDateTime timestamp for testing invalid year."""
 
@@ -65,6 +56,11 @@ class DelphiDateTimeTest(unittest.TestCase):
 
     def testGetNormalizedTimestamp(self):
         """Tests the _GetNormalizedTimestamp function."""
+        delphi_date_time_object = delphi_date_time.DelphiDateTime(timestamp=-1.25)
+        expected_normalized_timestamp = decimal.Decimal("-2209226400.00")
+        normalized_timestamp = delphi_date_time_object._GetNormalizedTimestamp()
+        self.assertEqual(normalized_timestamp, expected_normalized_timestamp)
+
         delphi_date_time_object = delphi_date_time.DelphiDateTime(
             timestamp=41443.8263953
         )
@@ -93,21 +89,27 @@ class DelphiDateTimeTest(unittest.TestCase):
         normalized_timestamp = delphi_date_time_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
 
+        for non_finite in (float("nan"), float("inf"), float("-inf")):
+            delphi_date_time_object = delphi_date_time.DelphiDateTime(
+                timestamp=non_finite
+            )
+            self.assertIsNone(delphi_date_time_object._GetNormalizedTimestamp())
+
     def testCopyFromDateTimeString(self):
         """Tests the CopyFromDateTimeString function."""
         delphi_date_time_object = delphi_date_time.DelphiDateTime()
 
         delphi_date_time_object.CopyFromDateTimeString("2013-06-18")
         self.assertEqual(delphi_date_time_object._timestamp, 41443.0)
-        self.assertEqual(delphi_date_time_object._time_zone_offset, None)
+        self.assertIsNone(delphi_date_time_object._time_zone_offset)
 
         delphi_date_time_object.CopyFromDateTimeString("2013-06-18 19:50:00")
         self.assertEqual(delphi_date_time_object._timestamp, 41443.82638888889)
-        self.assertEqual(delphi_date_time_object._time_zone_offset, None)
+        self.assertIsNone(delphi_date_time_object._time_zone_offset)
 
         delphi_date_time_object.CopyFromDateTimeString("2013-06-18 19:50:00.546875")
         self.assertEqual(delphi_date_time_object._timestamp, 41443.826395218464)
-        self.assertEqual(delphi_date_time_object._time_zone_offset, None)
+        self.assertIsNone(delphi_date_time_object._time_zone_offset)
 
         delphi_date_time_object.CopyFromDateTimeString(
             "2013-06-18 19:50:00.546875-01:00"
@@ -123,12 +125,25 @@ class DelphiDateTimeTest(unittest.TestCase):
 
         delphi_date_time_object.CopyFromDateTimeString("1899-12-31 00:00:00")
         self.assertEqual(delphi_date_time_object._timestamp, 1.0)
-        self.assertEqual(delphi_date_time_object._time_zone_offset, None)
+        self.assertIsNone(delphi_date_time_object._time_zone_offset)
+
+        delphi_date_time_object.CopyFromDateTimeString("1899-12-29 06:00:00")
+        self.assertEqual(delphi_date_time_object._timestamp, -1.25)
+
+        delphi_date_time_object.CopyFromDateTimeString("1899-12-29 18:00:00")
+        self.assertEqual(delphi_date_time_object._timestamp, -1.75)
+
+        delphi_date_time_object.CopyFromDateTimeString("1899-12-29")
+        self.assertEqual(delphi_date_time_object._timestamp, -1.0)
 
         delphi_date_time_object = DelphiDateTimeInvalidYear()
 
         with self.assertRaises(ValueError):
             delphi_date_time_object.CopyFromDateTimeString("9999-01-02 00:00:00")
+
+        delphi_date_time_object = delphi_date_time.DelphiDateTime()
+        with self.assertRaises(ValueError):
+            delphi_date_time_object.CopyFromDateTimeString("0000-06-15 12:00:00")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -138,14 +153,28 @@ class DelphiDateTimeTest(unittest.TestCase):
         date_time_string = delphi_date_time_object.CopyToDateTimeString()
         self.assertEqual(date_time_string, "2013-06-18 19:50:00.553919")
 
-        delphi_date_time_object = delphi_date_time.DelphiDateTime(timestamp=-0.000001)
+        delphi_date_time_object = delphi_date_time.DelphiDateTime(timestamp=-0.25)
         date_time_string = delphi_date_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "1899-12-29 23:59:59.913600")
+        self.assertEqual(date_time_string, "1899-12-30 06:00:00.000000")
+
+        delphi_date_time_object = delphi_date_time.DelphiDateTime(timestamp=-1.25)
+        date_time_string = delphi_date_time_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "1899-12-29 06:00:00.000000")
+
+        delphi_date_time_object = delphi_date_time.DelphiDateTime(timestamp=-12.5)
+        date_time_string = delphi_date_time_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "1899-12-18 12:00:00.000000")
 
         delphi_date_time_object = delphi_date_time.DelphiDateTime()
 
         date_time_string = delphi_date_time_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
+
+        for invalid_value in (float("nan"), float("inf"), float("-inf"), 1e308):
+            delphi_date_time_object = delphi_date_time.DelphiDateTime(
+                timestamp=invalid_value
+            )
+            self.assertIsNone(delphi_date_time_object.CopyToDateTimeString())
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""

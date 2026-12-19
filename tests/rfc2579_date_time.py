@@ -67,6 +67,14 @@ class RFC2579DateTimeTest(unittest.TestCase):
         )
         self.assertEqual(rfc2579_date_time_object.time_zone_offset, -120)
 
+        # Years >= 10000 up to 65536 are valid RFC 2579 values.
+        rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime(
+            rfc2579_date_time_tuple=(10000, 1, 1, 0, 0, 0, 0, "+", 0, 0)
+        )
+        self.assertEqual(
+            rfc2579_date_time_object.CopyToDateTimeString(), "10000-01-01 00:00:00.0"
+        )
+
         with self.assertRaises(ValueError):
             rfc2579_date_time.RFC2579DateTime(
                 rfc2579_date_time_tuple=(2010, 8, 12, 20, 6, 31)
@@ -144,6 +152,12 @@ class RFC2579DateTimeTest(unittest.TestCase):
         normalized_timestamp = rfc2579_date_time_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281639991.6"))
 
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.time_zone_offset = 840
+
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.time_zone_offset = -840
+
         rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime()
 
         normalized_timestamp = rfc2579_date_time_object._GetNormalizedTimestamp()
@@ -155,7 +169,7 @@ class RFC2579DateTimeTest(unittest.TestCase):
 
         rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(rfc2579_date_time_object._number_of_seconds, 1281571200)
-        self.assertEqual(rfc2579_date_time_object._time_zone_offset, None)
+        self.assertIsNone(rfc2579_date_time_object._time_zone_offset)
         self.assertEqual(rfc2579_date_time_object.year, 2010)
         self.assertEqual(rfc2579_date_time_object.month, 8)
         self.assertEqual(rfc2579_date_time_object.day_of_month, 12)
@@ -166,7 +180,7 @@ class RFC2579DateTimeTest(unittest.TestCase):
 
         rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(rfc2579_date_time_object._number_of_seconds, 1281647191)
-        self.assertEqual(rfc2579_date_time_object._time_zone_offset, None)
+        self.assertIsNone(rfc2579_date_time_object._time_zone_offset)
         self.assertEqual(rfc2579_date_time_object.year, 2010)
         self.assertEqual(rfc2579_date_time_object.month, 8)
         self.assertEqual(rfc2579_date_time_object.day_of_month, 12)
@@ -177,7 +191,7 @@ class RFC2579DateTimeTest(unittest.TestCase):
 
         rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(rfc2579_date_time_object._number_of_seconds, 1281647191)
-        self.assertEqual(rfc2579_date_time_object._time_zone_offset, None)
+        self.assertIsNone(rfc2579_date_time_object._time_zone_offset)
         self.assertEqual(rfc2579_date_time_object.year, 2010)
         self.assertEqual(rfc2579_date_time_object.month, 8)
         self.assertEqual(rfc2579_date_time_object.day_of_month, 12)
@@ -216,7 +230,7 @@ class RFC2579DateTimeTest(unittest.TestCase):
 
         rfc2579_date_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(rfc2579_date_time_object._number_of_seconds, -11644387200)
-        self.assertEqual(rfc2579_date_time_object._time_zone_offset, None)
+        self.assertIsNone(rfc2579_date_time_object._time_zone_offset)
         self.assertEqual(rfc2579_date_time_object.year, 1601)
         self.assertEqual(rfc2579_date_time_object.month, 1)
         self.assertEqual(rfc2579_date_time_object.day_of_month, 2)
@@ -229,6 +243,10 @@ class RFC2579DateTimeTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             rfc2579_date_time_object.CopyFromDateTimeString("9999-01-02 00:00:00")
+
+        rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime()
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.CopyFromDateTimeString("2020-01-01 12:00:00+14:00")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -263,6 +281,31 @@ class RFC2579DateTimeTest(unittest.TestCase):
         }
         serializable_dict = rfc2579_date_time_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)
+
+        for offset in (("-", 5, 30), ("-", 0, 45), ("-", 13, 15), ("+", 5, 45)):
+            with self.subTest(offset=offset):
+                values = (2010, 8, 12, 20, 6, 31, 6, *offset)
+                date_time = rfc2579_date_time.RFC2579DateTime(
+                    rfc2579_date_time_tuple=values
+                )
+                result = date_time.CopyToSerializableDict()
+                self.assertEqual(result["rfc2579_date_time_tuple"], values)
+
+        rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime()
+        rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 20:06:31.600")
+        serializable_dict = rfc2579_date_time_object.CopyToSerializableDict()
+        self.assertEqual(
+            serializable_dict["rfc2579_date_time_tuple"],
+            (2010, 8, 12, 20, 6, 31, 6, "+", 0, 0),
+        )
+
+        rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime()
+        serializable_dict = rfc2579_date_time_object.CopyToSerializableDict()
+        self.assertIsNone(serializable_dict["rfc2579_date_time_tuple"])
+        roundtrip_object = rfc2579_date_time.RFC2579DateTime(
+            rfc2579_date_time_tuple=serializable_dict["rfc2579_date_time_tuple"]
+        )
+        self.assertEqual(roundtrip_object, rfc2579_date_time_object)
 
     def testGetDate(self):
         """Tests the GetDate function."""

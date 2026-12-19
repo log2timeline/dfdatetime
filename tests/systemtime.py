@@ -29,6 +29,20 @@ class SystemtimeTest(unittest.TestCase):
         self.assertEqual(systemtime_object.seconds, 31)
         self.assertEqual(systemtime_object.milliseconds, 142)
 
+        # Years >= 10000 up to 30827 are valid SYSTEMTIME values.
+        systemtime_object = systemtime.Systemtime(
+            system_time_tuple=(10000, 1, 6, 1, 0, 0, 0, 0)
+        )
+        self.assertEqual(
+            systemtime_object.CopyToDateTimeString(), "10000-01-01 00:00:00.000"
+        )
+        systemtime_object = systemtime.Systemtime(
+            system_time_tuple=(30827, 12, 5, 31, 23, 59, 59, 999)
+        )
+        self.assertEqual(
+            systemtime_object.CopyToDateTimeString(), "30827-12-31 23:59:59.999"
+        )
+
         with self.assertRaises(ValueError):
             systemtime.Systemtime(system_time_tuple=(2010, 8, 4, 12, 20, 6, 31))
 
@@ -89,7 +103,7 @@ class SystemtimeTest(unittest.TestCase):
 
         systemtime_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(systemtime_object._number_of_seconds, 1281571200)
-        self.assertEqual(systemtime_object._time_zone_offset, None)
+        self.assertIsNone(systemtime_object._time_zone_offset)
         self.assertEqual(systemtime_object.year, 2010)
         self.assertEqual(systemtime_object.month, 8)
         self.assertEqual(systemtime_object.day_of_month, 12)
@@ -100,9 +114,10 @@ class SystemtimeTest(unittest.TestCase):
 
         systemtime_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(systemtime_object._number_of_seconds, 1281647191)
-        self.assertEqual(systemtime_object._time_zone_offset, None)
+        self.assertIsNone(systemtime_object._time_zone_offset)
         self.assertEqual(systemtime_object.year, 2010)
         self.assertEqual(systemtime_object.month, 8)
+        self.assertEqual(systemtime_object.day_of_week, 4)
         self.assertEqual(systemtime_object.day_of_month, 12)
         self.assertEqual(systemtime_object.hours, 21)
         self.assertEqual(systemtime_object.minutes, 6)
@@ -111,7 +126,7 @@ class SystemtimeTest(unittest.TestCase):
 
         systemtime_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(systemtime_object._number_of_seconds, 1281647191)
-        self.assertEqual(systemtime_object._time_zone_offset, None)
+        self.assertIsNone(systemtime_object._time_zone_offset)
         self.assertEqual(systemtime_object.year, 2010)
         self.assertEqual(systemtime_object.month, 8)
         self.assertEqual(systemtime_object.day_of_month, 12)
@@ -146,9 +161,10 @@ class SystemtimeTest(unittest.TestCase):
 
         systemtime_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(systemtime_object._number_of_seconds, -11644387200)
-        self.assertEqual(systemtime_object._time_zone_offset, None)
+        self.assertIsNone(systemtime_object._time_zone_offset)
         self.assertEqual(systemtime_object.year, 1601)
         self.assertEqual(systemtime_object.month, 1)
+        self.assertEqual(systemtime_object.day_of_week, 2)
         self.assertEqual(systemtime_object.day_of_month, 2)
         self.assertEqual(systemtime_object.hours, 0)
         self.assertEqual(systemtime_object.minutes, 0)
@@ -191,6 +207,23 @@ class SystemtimeTest(unittest.TestCase):
         }
         serializable_dict = systemtime_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)
+
+        systemtime_object = systemtime.Systemtime()
+        systemtime_object.CopyFromDateTimeString("2010-08-12 20:06:31.142")
+        serializable_dict = systemtime_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict, expected_serializable_dict)
+        roundtrip_object = systemtime.Systemtime(
+            system_time_tuple=serializable_dict["system_time_tuple"]
+        )
+        self.assertEqual(roundtrip_object, systemtime_object)
+
+        systemtime_object = systemtime.Systemtime()
+        serializable_dict = systemtime_object.CopyToSerializableDict()
+        self.assertIsNone(serializable_dict["system_time_tuple"])
+        roundtrip_object = systemtime.Systemtime(
+            system_time_tuple=serializable_dict["system_time_tuple"]
+        )
+        self.assertEqual(roundtrip_object, systemtime_object)
 
     def testGetDate(self):
         """Tests the GetDate function."""

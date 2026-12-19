@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import cocoa_time
 
 
-class CocoaTimeEpochTest(unittest.TestCase):
-    """Tests for the Cocoa time epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        cocoa_time_epoch = cocoa_time.CocoaTimeEpoch()
-        self.assertIsNotNone(cocoa_time_epoch)
-
-
 class CocoaTimeTest(unittest.TestCase):
     """Tests for the Cocoa timestamp."""
 
@@ -53,21 +44,30 @@ class CocoaTimeTest(unittest.TestCase):
         normalized_timestamp = cocoa_time_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
 
+        for non_finite in (float("nan"), float("inf"), float("-inf")):
+            cocoa_time_object = cocoa_time.CocoaTime(timestamp=non_finite)
+            self.assertIsNone(cocoa_time_object._GetNormalizedTimestamp())
+
+        # Non-finite values sort cleanly alongside valid timestamps.
+        valid_time = cocoa_time.CocoaTime(timestamp=0.0)
+        nan_time = cocoa_time.CocoaTime(timestamp=float("nan"))
+        self.assertEqual(sorted([valid_time, nan_time]), [nan_time, valid_time])
+
     def testCopyFromDateTimeString(self):
         """Tests the CopyFromDateTimeString function."""
         cocoa_time_object = cocoa_time.CocoaTime()
 
         cocoa_time_object.CopyFromDateTimeString("2013-07-08")
         self.assertEqual(cocoa_time_object._timestamp, 394934400.0)
-        self.assertEqual(cocoa_time_object._time_zone_offset, None)
+        self.assertIsNone(cocoa_time_object._time_zone_offset)
 
         cocoa_time_object.CopyFromDateTimeString("2013-07-08 21:30:45")
         self.assertEqual(cocoa_time_object._timestamp, 395011845.0)
-        self.assertEqual(cocoa_time_object._time_zone_offset, None)
+        self.assertIsNone(cocoa_time_object._time_zone_offset)
 
         cocoa_time_object.CopyFromDateTimeString("2013-07-08 21:30:45.546875")
         self.assertEqual(cocoa_time_object._timestamp, 395011845.546875)
-        self.assertEqual(cocoa_time_object._time_zone_offset, None)
+        self.assertIsNone(cocoa_time_object._time_zone_offset)
 
         cocoa_time_object.CopyFromDateTimeString("2013-07-08 21:30:45.546875-01:00")
         self.assertEqual(cocoa_time_object._timestamp, 395011845.546875)
@@ -79,7 +79,7 @@ class CocoaTimeTest(unittest.TestCase):
 
         cocoa_time_object.CopyFromDateTimeString("2001-01-02 00:00:00")
         self.assertEqual(cocoa_time_object._timestamp, 86400.0)
-        self.assertEqual(cocoa_time_object._time_zone_offset, None)
+        self.assertIsNone(cocoa_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -105,6 +105,15 @@ class CocoaTimeTest(unittest.TestCase):
 
         date_time_string = cocoa_time_object.CopyToDateTimeString()
         self.assertEqual(date_time_string, "2000-12-31 23:59:59.750000")
+
+        cocoa_time_object = cocoa_time.CocoaTime(timestamp=-1e-17)
+
+        date_time_string = cocoa_time_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "2001-01-01 00:00:00.000000")
+
+        for invalid_value in (float("nan"), float("inf"), float("-inf"), -1e12):
+            cocoa_time_object = cocoa_time.CocoaTime(timestamp=invalid_value)
+            self.assertIsNone(cocoa_time_object.CopyToDateTimeString())
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""

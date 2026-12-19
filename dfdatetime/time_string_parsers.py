@@ -1,8 +1,12 @@
-"""ISO 8601 and RFC 822/1123/2822 date and time string parsers."""
+"""C ctime, ISO 8601 and RFC 822/1123/2822 date and time string parsers."""
 
 import decimal
 
 from dfdatetime import definitions
+
+# The C (POSIX) locale abbreviated weekday names, where the index represents
+# the number of days since Sunday.
+_CTIME_WEEKDAYS = ("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
 _RFC_MONTH_MAPPINGS = {
     "Jan": 1,
@@ -58,6 +62,31 @@ _RFC_TIME_ZONE_MAPPINGS = {
 }
 
 _RFC_WEEKDAYS = frozenset(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
+
+
+def _GetDayOfWeek(year, month, day_of_month):
+    """Determines the day of week of a date in the proleptic Gregorian calendar.
+
+    Args:
+      year (int): year.
+      month (int): month, where 1 represents January.
+      day_of_month (int): day of month.
+
+    Returns:
+      int: day of week, where 0 represents Sunday.
+    """
+    month_offsets = (0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4)
+    if month < 3:
+        year -= 1
+
+    return (
+        year
+        + (year // 4)
+        - (year // 100)
+        + (year // 400)
+        + month_offsets[month - 1]
+        + day_of_month
+    ) % 7
 
 
 def _ValidateDayOfMonth(year, month, day_of_month, day_of_month_string):
@@ -279,6 +308,105 @@ def ParseTimeStringISO8601(time_string):
         time_zone_offset = ParseTimeZoneOffset(time_string[time_zone_string_index:])
 
     return hours, minutes, seconds, nanoseconds, time_zone_offset
+
+
+def ParseDateTimeStringCtime(time_string, weekdays=None):
+    """Parses a date and time from a C ctime (or asctime) date and time string.
+
+    Args:
+      time_string (str): date and time value formatted as:
+          DAY MONTH DD hh:mm:ss YYYY
+
+          Where weekday (DAY) is one of the weekday names, month (MONTH) is
+          the C locale abbreviation and day of month (DD) consists of 2
+          characters, where a single digit day of month is padded with a
+          space or a 0.
+      weekdays (Optional[list[str]]): 7 weekday names, starting with
+          Sunday, such as localized weekday names. If not provided the C
+          locale (US English) abbreviated weekday names are used.
+
+    Returns:
+      dict[str, int]: date and time values, such as year, month, day of month,
+          hours, minutes, seconds.
+
+    Raises:
+      ValueError: if the time string or weekday names are invalid or not
+          supported.
+    """
+    if weekdays is None:
+        weekdays = _CTIME_WEEKDAYS
+    elif len(weekdays) != 7:
+        raise ValueError("Unsupported number of weekday names.")
+
+    if not time_string:
+        raise ValueError("Invalid time string.")
+
+    weekday_string, separator, date_time_string = time_string.partition(" ")
+    if not separator or len(date_time_string) != 20:
+        raise ValueError("Unsupported time string length.")
+
+    if (
+        date_time_string[3] != " "
+        or date_time_string[6] != " "
+        or date_time_string[15] != " "
+    ):
+        raise ValueError("Invalid time string - missing separator.")
+
+    if weekday_string not in weekdays:
+        raise ValueError(f"Invalid weekday: {weekday_string:s}.")
+
+    month_string = date_time_string[0:3]
+
+    month = _RFC_MONTH_MAPPINGS.get(month_string)
+    if not month:
+        raise ValueError(f"Invalid month: {month_string:s}.")
+
+    day_of_month_string = date_time_string[4:6]
+
+    day_of_month = ParseDigits(
+        day_of_month_string.lstrip(" "),
+        f"Invalid day of month: {day_of_month_string:s}.",
+    )
+
+    time_of_day_string = date_time_string[7:15]
+    if time_of_day_string[2] != ":" or time_of_day_string[5] != ":":
+        raise ValueError(f"Invalid time of day: {time_of_day_string:s}.")
+
+    hours = ParseDigits(time_of_day_string[0:2], "Unable to parse hours.")
+
+    if hours not in range(0, 24):
+        raise ValueError(f"Hours value: {hours:d} out of bounds.")
+
+    minutes = ParseDigits(time_of_day_string[3:5], "Unable to parse minutes.")
+
+    if minutes not in range(0, 60):
+        raise ValueError(f"Minutes value: {minutes:d} out of bounds.")
+
+    seconds = ParseDigits(time_of_day_string[6:8], "Unable to parse seconds.")
+
+    if seconds not in range(0, 60):
+        raise ValueError(f"Seconds value: {seconds:d} out of bounds.")
+
+    year_string = date_time_string[16:20]
+
+    year = ParseDigits(year_string, f"Invalid year: {year_string:s}.")
+
+    _ValidateDayOfMonth(year, month, day_of_month, day_of_month_string)
+
+    weekday = weekdays[_GetDayOfWeek(year, month, day_of_month)]
+    if weekday_string != weekday:
+        raise ValueError(
+            f"Weekday: {weekday_string:s} does not match date, expected: {weekday:s}."
+        )
+
+    return {
+        "year": year,
+        "month": month,
+        "day_of_month": day_of_month,
+        "hours": hours,
+        "minutes": minutes,
+        "seconds": seconds,
+    }
 
 
 def ParseDateTimeStringISO8601(time_string, parse_date):

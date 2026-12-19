@@ -221,22 +221,13 @@ class RFC2579DateTime(interface.DateTimeValues):
               YYYY-MM-DD hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 1, 3, 6 or 9 digits. The time of day,
+              fraction can be 1 to 9 digits. The time of day,
               seconds fraction and time zone offset are optional. The default
               time zone is UTC.
 
         Raises:
           ValueError: if the date string is invalid or not supported.
         """
-        if (
-            isinstance(time_string, str)
-            and len(time_string) >= 21
-            and time_string[19] == "."
-            and "0" <= time_string[20] <= "9"
-            and (len(time_string) == 21 or time_string[21] in ("+", "-"))
-        ):
-            time_string = f"{time_string[:21]:s}00{time_string[21:]:s}"
-
         date_time_values = self._CopyDateTimeFromString(time_string)
 
         year = date_time_values.get("year", 0)
@@ -292,9 +283,12 @@ class RFC2579DateTime(interface.DateTimeValues):
         Returns:
           dict[str, object]: serializable dictionary.
         """
+        serializable_dict = self._CreateSerializableDict()
+
         if self._number_of_seconds is None:
             rfc2579_date_time_tuple = None
         else:
+            serializable_dict.pop("time_zone_offset", None)
             time_zone_offset = self._time_zone_offset or 0
             time_zone_sign = "-" if time_zone_offset < 0 else "+"
             time_zone_hours, time_zone_minutes = divmod(abs(time_zone_offset), 60)
@@ -311,8 +305,6 @@ class RFC2579DateTime(interface.DateTimeValues):
                 time_zone_minutes,
             )
 
-        serializable_dict = self._CreateSerializableDict()
-        serializable_dict.pop("time_zone_offset", None)
         serializable_dict["rfc2579_date_time_tuple"] = rfc2579_date_time_tuple
         return serializable_dict
 

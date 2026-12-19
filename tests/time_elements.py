@@ -1627,6 +1627,15 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
         date_time_string = time_elements_object.CopyToDateTimeString()
         self.assertEqual(date_time_string, "2010-08-12 20:06:31.8741")
 
+        for precision, value in (
+            (definitions.PRECISION_100_MILLISECONDS, "2010-08-12 20:06:31.8"),
+            (definitions.PRECISION_10_MILLISECONDS, "2010-08-12 20:06:31.87"),
+            (definitions.PRECISION_100_NANOSECONDS, "2010-08-12 20:06:31.8741234"),
+        ):
+            parsed = time_elements.TimeElementsWithFractionOfSecond(precision=precision)
+            parsed.CopyFromDateTimeString(value)
+            self.assertEqual(parsed.CopyToDateTimeString(), value)
+
     def testNewFromDeltaAndDate(self):
         """Tests the NewFromDeltaAndDate function."""
         time_elements_object = time_elements.TimeElementsWithFractionOfSecond(

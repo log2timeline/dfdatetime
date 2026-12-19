@@ -18,7 +18,7 @@ class RFC2579DateTimeInvalidYear(rfc2579_date_time.RFC2579DateTime):
               YYYY-MM-DD hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 3 or 6 digits. The time of day, seconds
+              fraction can be 1 to 9 digits. The time of day, seconds
               fraction and time zone offset are optional. The default time zone
               is UTC.
 
@@ -266,6 +266,24 @@ class RFC2579DateTimeTest(unittest.TestCase):
         self.assertEqual(rfc2579_date_time_object.deciseconds, 6)
         self.assertEqual(rfc2579_date_time_object.time_zone_offset, 120)
 
+        # 5-digit RFC 2579 years (10000-65536) round-trip cleanly.
+        rfc2579_date_time_object.CopyFromDateTimeString("10000-01-01 00:00:00.0")
+        self.assertEqual(rfc2579_date_time_object.year, 10000)
+        self.assertEqual(
+            rfc2579_date_time_object.CopyToDateTimeString(), "10000-01-01 00:00:00.0"
+        )
+
+        rfc2579_date_time_object.CopyFromDateTimeString("65536-12-31 23:59:59.9+02:00")
+        self.assertEqual(rfc2579_date_time_object.year, 65536)
+        self.assertEqual(rfc2579_date_time_object.deciseconds, 9)
+        self.assertEqual(rfc2579_date_time_object.time_zone_offset, 120)
+        self.assertEqual(
+            rfc2579_date_time_object.CopyToDateTimeString(), "65536-12-31 23:59:59.9"
+        )
+
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.CopyFromDateTimeString("65537-01-01 00:00:00.0")
+
         rfc2579_date_time_object = RFC2579DateTimeInvalidYear()
 
         with self.assertRaises(ValueError):
@@ -282,7 +300,9 @@ class RFC2579DateTimeTest(unittest.TestCase):
             rfc2579_date_time_object.CopyFromDateTimeString("")
 
         with self.assertRaises(ValueError):
-            rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 20:06:31.65")
+            rfc2579_date_time_object.CopyFromDateTimeString(
+                "2010-08-12 20:06:31.0123456789"
+            )
 
         with self.assertRaises(ValueError):
             rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 20:06:31.6+")
@@ -337,6 +357,12 @@ class RFC2579DateTimeTest(unittest.TestCase):
             serializable_dict["rfc2579_date_time_tuple"],
             (2010, 8, 12, 20, 6, 31, 6, "+", 0, 0),
         )
+
+        rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime()
+        rfc2579_date_time_object.time_zone_offset = 60
+        serializable_dict = rfc2579_date_time_object.CopyToSerializableDict()
+        self.assertIsNone(serializable_dict["rfc2579_date_time_tuple"])
+        self.assertEqual(serializable_dict["time_zone_offset"], 60)
 
         rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime()
         serializable_dict = rfc2579_date_time_object.CopyToSerializableDict()

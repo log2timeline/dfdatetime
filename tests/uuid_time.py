@@ -90,6 +90,12 @@ class UUIDTimeTest(unittest.TestCase):
         self.assertEqual(uuid_time_object._timestamp, 135946635280000000)
         self.assertIsNone(uuid_time_object._time_zone_offset)
 
+        uuid_time_object.CopyFromDateTimeString("2012-05-16 01:11:01.6544084")
+        self.assertEqual(
+            uuid_time_object.CopyToDateTimeString(), "2012-05-16 01:11:01.6544084"
+        )
+        self.assertIsNone(uuid_time_object._time_zone_offset)
+
         uuid_time_object.CopyFromDateTimeString("2013-08-01 15:25:28.546875")
         self.assertEqual(uuid_time_object._timestamp, 135946635285468750)
         self.assertIsNone(uuid_time_object._time_zone_offset)

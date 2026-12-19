@@ -181,7 +181,7 @@ class GolangTime(interface.DateTimeValues):
               YYYY-MM-DD hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 3, 6 or 9 digits. The time of day, seconds
+              fraction can be 1 to 9 digits. The time of day, seconds
               fraction and time zone offset are optional. The default time zone
               is UTC.
 
@@ -290,9 +290,9 @@ class GolangTime(interface.DateTimeValues):
           dict[str, object]: serializable dictionary.
         """
         serializable_dict = self._CreateSerializableDict()
-        serializable_dict.pop("time_zone_offset", None)
 
         if self._golang_timestamp is not None:
+            serializable_dict.pop("time_zone_offset", None)
             (encoded_offset,) = struct.unpack(">h", self._golang_timestamp[13:15])
             if encoded_offset == -1:
                 encoded_offset = 0

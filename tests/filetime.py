@@ -71,6 +71,10 @@ class FiletimeTest(unittest.TestCase):
         self.assertEqual(filetime_object._timestamp, 0x1CB3A623CB6A580)
         self.assertIsNone(filetime_object._time_zone_offset)
 
+        filetime_object.CopyFromDateTimeString("2010-08-12 21:06:31.5468751")
+        self.assertEqual(filetime_object._timestamp, 0x01CB3A623D0A17CF)
+        self.assertIsNone(filetime_object._time_zone_offset)
+
         filetime_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(filetime_object._timestamp, 0x01CB3A623D0A17CE)
         self.assertIsNone(filetime_object._time_zone_offset)

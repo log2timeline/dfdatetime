@@ -356,6 +356,17 @@ class GolangTest(unittest.TestCase):
         serializable_dict = golang_time_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)
 
+        golang_time_object = golang_time.GolangTime()
+        golang_time_object.time_zone_offset = 60
+        expected_serializable_dict = {
+            "__class_name__": "GolangTime",
+            "__type__": "DateTimeValues",
+            "golang_timestamp": None,
+            "time_zone_offset": 60,
+        }
+        serializable_dict = golang_time_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict, expected_serializable_dict)
+
 
 if __name__ == "__main__":
     unittest.main()

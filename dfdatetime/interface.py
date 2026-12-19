@@ -324,17 +324,25 @@ class DateTimeValues:
         if date_string_length < 10:
             raise ValueError("Date string too short.")
 
-        if date_string[4] != "-" or date_string[7] != "-":
+        separator_index = date_string.find("-")
+        if (
+            separator_index < 4
+            or (separator_index > 4 and date_string[0] == "0")
+            or separator_index + 6 > date_string_length
+            or date_string[separator_index + 3] != "-"
+        ):
             raise ValueError("Invalid date string.")
 
         year = time_string_parsers.ParseDigits(
-            date_string[0:4], "Unable to parse year."
+            date_string[:separator_index], "Unable to parse year."
         )
         month = time_string_parsers.ParseDigits(
-            date_string[5:7], "Unable to parse month."
+            date_string[separator_index + 1 : separator_index + 3],
+            "Unable to parse month.",
         )
         day_of_month = time_string_parsers.ParseDigits(
-            date_string[8:10], "Unable to parse day of month."
+            date_string[separator_index + 4 : separator_index + 6],
+            "Unable to parse day of month.",
         )
 
         days_per_month = self._GetDaysPerMonth(year, month)
@@ -354,7 +362,7 @@ class DateTimeValues:
               YYYY-MM-DD hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 3, 6 or 9 digits. The time of day, seconds
+              fraction can be 1 to 9 digits. The time of day, seconds
               fraction and time zone offset are optional. The default time zone
               is UTC.
 
@@ -371,19 +379,20 @@ class DateTimeValues:
         time_string_length = len(time_string)
 
         year, month, day_of_month = self._CopyDateFromString(time_string)
+        date_length = time_string.find("-") + 6
 
-        if time_string_length <= 10:
+        if time_string_length <= date_length:
             return {"year": year, "month": month, "day_of_month": day_of_month}
 
         # If a time of day is specified the time string it should at least
         # contain 'YYYY-MM-DD hh:mm:ss'.
-        if time_string[10] != " ":
+        if time_string[date_length] != " ":
             raise ValueError(
                 "Invalid time string - space missing as date and time separator."
             )
 
         hours, minutes, seconds, nanoseconds, time_zone_offset = (
-            self._CopyTimeFromString(time_string[11:])
+            self._CopyTimeFromString(time_string[date_length + 1 :])
         )
 
         date_time_values = {
@@ -410,7 +419,7 @@ class DateTimeValues:
               hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 3, 6 or 9 digits. The seconds fraction and
+              fraction can be 1 to 9 digits. The seconds fraction and
               time zone offset are optional.
 
         Returns:
@@ -468,19 +477,13 @@ class DateTimeValues:
 
         if time_string_length > 8 and time_string[8] == ".":
             time_fraction_length = time_zone_string_index - 9
-            if time_fraction_length not in (3, 6, 9):
+            if time_fraction_length < 1 or time_fraction_length > 9:
                 raise ValueError("Invalid time string.")
 
             time_fraction = time_string_parsers.ParseDigits(
                 time_string[9:time_zone_string_index], "Unable to parse time fraction."
             )
-
-            if time_fraction_length == 3:
-                time_fraction *= 1000000
-            elif time_fraction_length == 6:
-                time_fraction *= 1000
-
-            nanoseconds = time_fraction
+            nanoseconds = time_fraction * (10 ** (9 - time_fraction_length))
         elif time_string_length > 8 and time_zone_string_index != 8:
             raise ValueError("Invalid time string.")
 
@@ -884,7 +887,7 @@ class DateTimeValues:
               YYYY-MM-DD hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 3, 6 or 9 digits. The time of day, seconds
+              fraction can be 1 to 9 digits. The time of day, seconds
               fraction and time zone offset are optional. The default time zone
               is UTC.
 
@@ -1115,7 +1118,7 @@ class IntegerTimestamp(DateTimeValues):
               YYYY-MM-DD hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 3, 6 or 9 digits. The time of day, seconds
+              fraction can be 1 to 9 digits. The time of day, seconds
               fraction and time zone offset are optional. The default time zone
               is UTC.
 

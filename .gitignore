@@ -1,4 +1,4 @@
-# Files to ignore by git.
+# Files to ignore by git
 
 # Back-up files
 *~
@@ -9,18 +9,23 @@
 *.pyo
 
 # Specific auto-generated build files
+/.eggs
 /.tox
 /__pycache__
-/build
+/build/
+/dist/
 /dfdatetime.egg-info
-/dist
 
 # Code review files
 /.review
+
+# MacOS files
+.DS_Store
 
 # Pycharm files
 /.idea
 
 # Test coverage files
 .coverage
+coverage.xml
 tests-coverage.txt

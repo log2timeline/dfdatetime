@@ -140,12 +140,12 @@ class DateTimeValuesDocumentationGeneratorTest(unittest.TestCase):
             markdown,
         )
         self.assertIn(
-            f"`_SampleDateTimeValues` | `{_SampleDateTimeValues.__module__:s}` | "
-            "1 second (`1s`) | `2000-01-02` | Sample timestamp.",
+            f"_SampleDateTimeValues | {_SampleDateTimeValues.__module__:s} | "
+            "1 second (1s) | 2000-01-02 | Sample timestamp.",
             markdown,
         )
-        self.assertIn("Timestamp bounds | `0` through `100`", markdown)
-        self.assertIn("Year bounds | `2000` through `2100`", markdown)
+        self.assertIn("Timestamp bounds | 0 through 100", markdown)
+        self.assertIn("Year bounds | 2000 through 2100", markdown)
         self.assertIn(
             "#### Also see\n\n* [https://example.com/spec](https://example.com/spec)",
             markdown,

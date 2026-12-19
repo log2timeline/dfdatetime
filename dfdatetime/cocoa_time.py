@@ -11,9 +11,14 @@ from dfdatetime import interface
 class CocoaTime(interface.DateTimeValues):
     """Cocoa timestamp.
 
-    The Cocoa timestamp is a floating point value that contains the number of
-    seconds since 2001-01-01 00:00:00 (also known as the Cocoa epoch).
-    Negative values represent date and times predating the Cocoa epoch.
+    The Cocoa timestamp is a 32-bit or 64-bit floating point value that
+    contains the number of seconds since 2001-01-01 00:00:00 (also known as
+    the Cocoa epoch). Negative values represent date and times predating the
+    Cocoa epoch. The time zone is externally represented, typically UTC.
+
+    Also see:
+      https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/DatesAndTimes/Articles/dtDates.html
+      https://developer.apple.com/documentation/foundation/nsdate
 
     Attributes:
       is_local_time (bool): True if the date and time value is in local time.

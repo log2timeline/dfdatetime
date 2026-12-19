@@ -9,7 +9,11 @@ class WebKitTime(interface.IntegerTimestamp):
     """WebKit timestamp.
 
     The WebKit timestamp is a signed 64-bit integer that contains the number of
-    microseconds since 1601-01-01 00:00:00.
+    microseconds since 1601-01-01 00:00:00. The time zone is externally
+    represented, typically UTC.
+
+    Also see:
+      https://chromium.googlesource.com/chromium/src/base/+/refs/heads/main/time/time.h#5
 
     Attributes:
       is_local_time (bool): True if the date and time value is in local time.

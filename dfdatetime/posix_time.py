@@ -12,8 +12,13 @@ class PosixTime(interface.IntegerTimestamp):
     seconds since 1970-01-01 00:00:00 (also known as the POSIX epoch).
     Negative values represent date and times predating the POSIX epoch.
 
-    The POSIX timestamp was initially 32-bit though 64-bit variants
-    are known to be used.
+    The POSIX timestamp was initially 32-bit (covering 1901-12-13 20:45:52
+    through 2038-01-19 03:14:07), though 64-bit variants are commonly used.
+    An empty (or unset) POSIX timestamp can be represented by 0, depending on
+    context.
+
+    Also see:
+      https://en.wikipedia.org/wiki/Unix_time
 
     Attributes:
       is_local_time (bool): True if the date and time value is in local time.

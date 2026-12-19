@@ -25,5 +25,8 @@ dfdatetime (${VERSION}-1) unstable; urgency=low
  -- Log2Timeline maintainers <log2timeline-maintainers@googlegroups.com>  ${DPKG_DATE}
 EOT
 
+# Regenerate the supported date and time values documentation.
+PYTHONPATH=. ./utils/export_date_time_values.py > docs/sources/Supported-date-and-time-values.md
+
 # Regenerate the API documentation.
 tox -edocs

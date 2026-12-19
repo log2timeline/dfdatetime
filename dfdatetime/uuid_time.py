@@ -9,7 +9,8 @@ class UUIDTime(interface.IntegerTimestamp):
     """UUID version 1 timestamp.
 
     The UUID version 1 timestamp is an unsigned 60-bit value that contains
-    the number of 100th nano seconds intervals since 1582-10-15 00:00:00.
+    the number of 100-nanosecond intervals since 1582-10-15 00:00:00. The
+    time zone is externally represented, typically UTC.
 
     Also see:
       https://en.wikipedia.org/wiki/Universally_unique_identifier

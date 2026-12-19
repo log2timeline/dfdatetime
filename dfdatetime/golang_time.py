@@ -38,8 +38,11 @@ class GolangTime(interface.DateTimeValues):
         where -1 represents UTC.
     * byte 15 - time zone offset in seconds as an 8-bit integer.
 
+    Also see:
+      https://cs.opensource.google/go/go/+/master:src/time/time.go
+
     Attributes:
-      is_local_time (bool): True if the date and time value is in local time
+      is_local_time (bool): True if the date and time value is in local time.
     """
 
     _DEFAULT_PRECISION = definitions.PRECISION_1_NANOSECOND

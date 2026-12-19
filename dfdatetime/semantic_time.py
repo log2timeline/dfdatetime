@@ -7,7 +7,7 @@ from dfdatetime import interface
 class SemanticTime(interface.DateTimeValues):
     """Semantic time.
 
-    Semantic time is term to describe date and time values that have specific
+    Semantic time is a term to describe date and time values that have specific
     meaning such as: "Never", "Yesterday", "Not set".
 
     Attributes:

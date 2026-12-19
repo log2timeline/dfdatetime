@@ -1,6 +1,5 @@
 """The date and time values factory."""
 
-
 class Factory:
     """Date and time values factory."""
 
@@ -21,6 +20,15 @@ class Factory:
             raise KeyError(f"Date and time values type: {class_name:s} not set.")
 
         del cls._date_time_values_types[class_name]
+
+    @classmethod
+    def GetDateTimeValuesTypes(cls):
+        """Retrieves the registered date and time values types.
+
+        Returns:
+          dict[str, type]: registered date and time values types per class name.
+        """
+        return dict(cls._date_time_values_types)
 
     @classmethod
     def NewDateTimeValues(cls, class_name, **kwargs):

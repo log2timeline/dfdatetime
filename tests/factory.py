@@ -87,6 +87,17 @@ class FactoryTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             factory.Factory.DeregisterDateTimeValues(TestDateTimeValues)
 
+    def testGetDateTimeValuesTypes(self):
+        """Tests the GetDateTimeValuesTypes function."""
+        date_time_values_types = factory.Factory.GetDateTimeValuesTypes()
+
+        self.assertIn("Filetime", date_time_values_types)
+        self.assertNotIn("TestDateTimeValues", date_time_values_types)
+
+        # Modifying the returned dictionary must not mutate the factory registry.
+        date_time_values_types["TestDateTimeValues"] = TestDateTimeValues
+        self.assertNotIn("TestDateTimeValues", factory.Factory.GetDateTimeValuesTypes())
+
     def testNewDateTimeValues(self):
         """Tests the NewDateTimeValues function."""
         test_date_time_values = factory.Factory.NewDateTimeValues(

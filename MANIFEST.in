@@ -1,6 +1,6 @@
 include ACKNOWLEDGEMENTS AUTHORS LICENSE README.md
 include dependencies.ini run_tests.py utils/__init__.py utils/dependencies.py
-include utils/check_dependencies.py
+include utils/check_dependencies.py utils/export_date_time_values.py
 exclude .gitignore
 exclude *.pyc
 recursive-include config *

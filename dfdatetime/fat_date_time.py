@@ -15,15 +15,24 @@ class FATDateTime(interface.DateTimeValues):
     The FAT date and time is a 32-bit value containing two 16-bit values:
       * The date (lower 16-bit).
         * bits 0 - 4: day of month, where 1 represents the first day
-        * bits 5 - 8: month of year, where 1 represent January
+        * bits 5 - 8: month of year, where 1 represents January
         * bits 9 - 15: year since 1980
       * The time of day (upper 16-bit).
         * bits 0 - 4: seconds (in 2 second intervals)
         * bits 5 - 10: minutes
         * bits 11 - 15: hours
 
+    The supported date range is 1980-01-01 00:00:00 through
+    2107-12-31 23:59:58 (sometimes 2099-12-31 23:59:58 is defined as the
+    upper bound of DOS date and time).
+
     The FAT date time has no time zone information and is typically stored
     in the local time of the computer.
+
+    Also see:
+      https://en.wikipedia.org/wiki/File_Allocation_Table
+      https://en.wikipedia.org/wiki/Time_formatting_and_storage_bugs#2100
+      https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-dosdatetimetofiletime
 
     Attributes:
       is_local_time (bool): True if the date and time value is in local time.
@@ -32,6 +41,9 @@ class FATDateTime(interface.DateTimeValues):
     _DEFAULT_PRECISION = definitions.PRECISION_2_SECONDS
 
     _EPOCH = interface.DateTimeEpoch(1980, 1, 1)
+
+    _MAXIMUM_YEAR = 1980 + 0x7F
+    _MINIMUM_YEAR = 1980
 
     # The difference between January 1, 1980 and January 1, 1970 in seconds.
     _FAT_DATE_TO_POSIX_BASE = 315532800
@@ -144,7 +156,7 @@ class FATDateTime(interface.DateTimeValues):
         seconds = date_time_values.get("seconds", 0)
         time_zone_offset = date_time_values.get("time_zone_offset")
 
-        if year < 1980 or year > (1980 + 0x7F):
+        if year < self._MINIMUM_YEAR or year > self._MAXIMUM_YEAR:
             raise ValueError(f"Year value not supported: {year!s}.")
 
         seconds -= seconds % 2
@@ -191,7 +203,7 @@ class FATTimestamp(interface.IntegerTimestamp):
     """FAT timestamp.
 
     The FAT timestamp is an unsigned integer that contains the number of
-    10 milli seconds intervals since 1980-01-01 00:00:00 (also known as
+    10-millisecond intervals since 1980-01-01 00:00:00 (also known as
     the FAT date time epoch).
 
     Attributes:

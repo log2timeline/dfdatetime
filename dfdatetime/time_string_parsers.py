@@ -60,6 +60,26 @@ _RFC_TIME_ZONE_MAPPINGS = {
 _RFC_WEEKDAYS = frozenset(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])
 
 
+def _ValidateDayOfMonth(year, month, day_of_month, day_of_month_string):
+    """Validates day of month against the calendar length of the month.
+
+    Args:
+      year (int): year.
+      month (int): month, where 1 represents January.
+      day_of_month (int): day of month.
+      day_of_month_string (str): original day of month string for error reporting.
+
+    Raises:
+      ValueError: if the day of month is out of bounds for the month and year.
+    """
+    days_per_month = definitions.DAYS_PER_MONTH[month - 1]
+    if month == 2 and ((year % 4 == 0 and year % 100 != 0) or year % 400 == 0):
+        days_per_month += 1
+
+    if day_of_month < 1 or day_of_month > days_per_month:
+        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
+
+
 def ParseDigits(value_string, error_message):
     """Parses a string of ASCII digits into an integer.
 
@@ -73,7 +93,11 @@ def ParseDigits(value_string, error_message):
     Raises:
       ValueError: if the string does not consist solely of ASCII digits.
     """
-    if not value_string.isascii() or not value_string.isdigit():
+    if (
+        not isinstance(value_string, str)
+        or not value_string.isascii()
+        or not value_string.isdigit()
+    ):
         raise ValueError(error_message)
 
     return int(value_string, 10)
@@ -160,10 +184,12 @@ def ParseTimeStringISO8601(time_string):
 
     # Minutes are either specified as 'hhmm', 'hh:mm' or as a fractional part
     # 'hh[.,]###'.
+    has_colon = False
     if time_string_index + 1 < time_string_length and time_string[
         time_string_index
     ] not in (".", ",", "+", "-"):
         if time_string[time_string_index] == ":":
+            has_colon = True
             time_string_index += 1
 
         if time_string_index + 2 > time_string_length:
@@ -181,8 +207,12 @@ def ParseTimeStringISO8601(time_string):
     if time_string_index + 1 < time_string_length and time_string[
         time_string_index
     ] not in (".", ",", "+", "-"):
-        if time_string[time_string_index] == ":":
+        if has_colon:
+            if time_string[time_string_index] != ":":
+                raise ValueError("Invalid time string.")
             time_string_index += 1
+        elif time_string[time_string_index] == ":":
+            raise ValueError("Invalid time string.")
 
         if time_string_index + 2 > time_string_length:
             raise ValueError("Time string too short.")
@@ -390,6 +420,61 @@ def ParseTimeStringRFC(time_string, time_zone_string):
     return hours, minutes, seconds, time_zone_offset
 
 
+def _ParseRFCDateTimeSegments(string_segments, parse_year):
+    """Parses the 5 date/time/zone segments of an RFC 822/1123/2822 timestamp.
+
+    Args:
+      string_segments (list[str]): segments [day, month, year, time, zone].
+      parse_year (Callable[[str], int]): callable that parses the year segment.
+
+    Returns:
+      dict[str, int]: date and time values, such as year, month, day of month,
+          hours, minutes, seconds, time zone offset in minutes.
+
+    Raises:
+      ValueError: if any segment is invalid or out of bounds.
+    """
+    if len(string_segments) != 5:
+        raise ValueError("Unsupported number of time string segments.")
+
+    day_of_month_string = string_segments[0]
+
+    if len(day_of_month_string) not in (1, 2):
+        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
+
+    day_of_month = ParseDigits(
+        day_of_month_string, f"Invalid day of month: {day_of_month_string:s}."
+    )
+    if day_of_month == 0:
+        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
+
+    month_string = string_segments[1]
+
+    month = _RFC_MONTH_MAPPINGS.get(month_string)
+    if not month:
+        raise ValueError(f"Invalid month: {month_string:s}.")
+
+    year = parse_year(string_segments[2])
+
+    _ValidateDayOfMonth(year, month, day_of_month, day_of_month_string)
+
+    hours, minutes, seconds, time_zone_offset = ParseTimeStringRFC(
+        string_segments[3], string_segments[4]
+    )
+    date_time_values = {
+        "year": year,
+        "month": month,
+        "day_of_month": day_of_month,
+        "hours": hours,
+        "minutes": minutes,
+        "time_zone_offset": time_zone_offset,
+    }
+    if seconds is not None:
+        date_time_values["seconds"] = seconds
+
+    return date_time_values
+
+
 def ParseDateTimeStringRFC822Or1123(time_string, year_string_length):
     """Parses a date and time from a RFC 822 or RFC 1123 date and time string.
 
@@ -424,51 +509,15 @@ def ParseDateTimeStringRFC822Or1123(time_string, year_string_length):
 
         string_segments.pop(0)
 
-    if len(string_segments) != 5:
-        raise ValueError("Unsupported number of time string segments.")
+    def _ParseYear(year_string):
+        if len(year_string) != year_string_length:
+            raise ValueError(f"Invalid year: {year_string:s}.")
+        year = ParseDigits(year_string, f"Invalid year: {year_string:s}.")
+        if year_string_length == 2:
+            year += 1900
+        return year
 
-    day_of_month_string = string_segments[0]
-
-    if len(day_of_month_string) not in (1, 2):
-        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
-
-    day_of_month = ParseDigits(
-        day_of_month_string, f"Invalid day of month: {day_of_month_string:s}."
-    )
-    if day_of_month == 0:
-        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
-
-    month_string = string_segments[1]
-
-    month = _RFC_MONTH_MAPPINGS.get(month_string)
-    if not month:
-        raise ValueError(f"Invalid month: {month_string:s}.")
-
-    year_string = string_segments[2]
-
-    if len(year_string) != year_string_length:
-        raise ValueError(f"Invalid year: {year_string:s}.")
-
-    year = ParseDigits(year_string, f"Invalid year: {year_string:s}.")
-
-    if year_string_length == 2:
-        year += 1900
-
-    hours, minutes, seconds, time_zone_offset = ParseTimeStringRFC(
-        string_segments[3], string_segments[4]
-    )
-    date_time_values = {
-        "year": year,
-        "month": month,
-        "day_of_month": day_of_month,
-        "hours": hours,
-        "minutes": minutes,
-        "time_zone_offset": time_zone_offset,
-    }
-    if seconds is not None:
-        date_time_values["seconds"] = seconds
-
-    return date_time_values
+    return _ParseRFCDateTimeSegments(string_segments, _ParseYear)
 
 
 def ParseDateTimeStringRFC2822(time_string):
@@ -501,7 +550,11 @@ def ParseDateTimeStringRFC2822(time_string):
 
     if time_string.endswith(")"):
         comment_index = time_string.find("(")
-        if comment_index < 0:
+        if (
+            comment_index < 0
+            or time_string.find(")") != len(time_string) - 1
+            or time_string.rfind("(") != comment_index
+        ):
             raise ValueError("Invalid comment.")
 
         time_string = time_string[:comment_index]
@@ -514,55 +567,17 @@ def ParseDateTimeStringRFC2822(time_string):
 
         time_string = date_time_string
 
-    string_segments = time_string.split()
+    def _ParseYear(year_string):
+        year_string_length = len(year_string)
+        if year_string_length < 2:
+            raise ValueError(f"Invalid year: {year_string:s}.")
+        year = ParseDigits(year_string, f"Invalid year: {year_string:s}.")
+        # Obsolete 2-digit and 3-digit years are interpreted as defined in
+        # RFC 2822 section 4.3.
+        if year_string_length == 2 and year < 50:
+            year += 2000
+        elif year_string_length in (2, 3):
+            year += 1900
+        return year
 
-    if len(string_segments) != 5:
-        raise ValueError("Unsupported number of time string segments.")
-
-    day_of_month_string = string_segments[0]
-
-    if len(day_of_month_string) not in (1, 2):
-        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
-
-    day_of_month = ParseDigits(
-        day_of_month_string, f"Invalid day of month: {day_of_month_string:s}."
-    )
-    if day_of_month == 0:
-        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
-
-    month_string = string_segments[1]
-
-    month = _RFC_MONTH_MAPPINGS.get(month_string)
-    if not month:
-        raise ValueError(f"Invalid month: {month_string:s}.")
-
-    year_string = string_segments[2]
-    year_string_length = len(year_string)
-
-    if year_string_length < 2:
-        raise ValueError(f"Invalid year: {year_string:s}.")
-
-    year = ParseDigits(year_string, f"Invalid year: {year_string:s}.")
-
-    # Obsolete 2-digit and 3-digit years are interpreted as defined in
-    # RFC 2822 section 4.3.
-    if year_string_length == 2 and year < 50:
-        year += 2000
-    elif year_string_length in (2, 3):
-        year += 1900
-
-    hours, minutes, seconds, time_zone_offset = ParseTimeStringRFC(
-        string_segments[3], string_segments[4]
-    )
-    date_time_values = {
-        "year": year,
-        "month": month,
-        "day_of_month": day_of_month,
-        "hours": hours,
-        "minutes": minutes,
-        "time_zone_offset": time_zone_offset,
-    }
-    if seconds is not None:
-        date_time_values["seconds"] = seconds
-
-    return date_time_values
+    return _ParseRFCDateTimeSegments(time_string.split(), _ParseYear)

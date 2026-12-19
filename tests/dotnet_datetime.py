@@ -4,6 +4,7 @@
 import decimal
 import unittest
 
+from dfdatetime import definitions
 from dfdatetime import dotnet_datetime
 
 
@@ -56,7 +57,7 @@ class DotNetDateTimeTest(unittest.TestCase):
         self.assertIsNone(dotnet_date_time._GetNormalizedTimestamp())
 
         dotnet_date_time = dotnet_datetime.DotNetDateTime(
-            timestamp=dotnet_datetime.DotNetDateTime._UINT64_MAX + 1
+            timestamp=definitions.UINT64_MAX + 1
         )
         self.assertIsNone(dotnet_date_time._GetNormalizedTimestamp())
 
@@ -98,7 +99,7 @@ class DotNetDateTimeTest(unittest.TestCase):
         self.assertIsNone(dotnet_date_time.CopyToDateTimeString())
 
         dotnet_date_time = dotnet_datetime.DotNetDateTime(
-            timestamp=dotnet_datetime.DotNetDateTime._UINT64_MAX + 1
+            timestamp=definitions.UINT64_MAX + 1
         )
         self.assertIsNone(dotnet_date_time.CopyToDateTimeString())
 

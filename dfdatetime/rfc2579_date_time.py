@@ -221,13 +221,22 @@ class RFC2579DateTime(interface.DateTimeValues):
               YYYY-MM-DD hh:mm:ss.######[+-]##:##
 
               Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be either 3, 6 or 9 digits. The time of day, seconds
-              fraction and time zone offset are optional. The default time zone
-              is UTC.
+              fraction can be either 1, 3, 6 or 9 digits. The time of day,
+              seconds fraction and time zone offset are optional. The default
+              time zone is UTC.
 
         Raises:
           ValueError: if the date string is invalid or not supported.
         """
+        if (
+            isinstance(time_string, str)
+            and len(time_string) >= 21
+            and time_string[19] == "."
+            and "0" <= time_string[20] <= "9"
+            and (len(time_string) == 21 or time_string[21] in ("+", "-"))
+        ):
+            time_string = f"{time_string[:21]:s}00{time_string[21:]:s}"
+
         date_time_values = self._CopyDateTimeFromString(time_string)
 
         year = date_time_values.get("year", 0)

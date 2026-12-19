@@ -239,6 +239,33 @@ class RFC2579DateTimeTest(unittest.TestCase):
         self.assertEqual(rfc2579_date_time_object.seconds, 0)
         self.assertEqual(rfc2579_date_time_object.deciseconds, 0)
 
+        # One-digit deciseconds output from CopyToDateTimeString round-trips.
+        source_object = rfc2579_date_time.RFC2579DateTime(
+            rfc2579_date_time_tuple=(2010, 8, 12, 20, 6, 31, 6, "+", 2, 0)
+        )
+        rfc2579_date_time_object.CopyFromDateTimeString(
+            source_object.CopyToDateTimeString()
+        )
+        self.assertEqual(rfc2579_date_time_object._number_of_seconds, 1281643591)
+        self.assertIsNone(rfc2579_date_time_object._time_zone_offset)
+        self.assertEqual(rfc2579_date_time_object.deciseconds, 6)
+        self.assertEqual(
+            rfc2579_date_time_object.CopyToDateTimeString(), "2010-08-12 20:06:31.6"
+        )
+
+        # One-digit deciseconds with explicit time zone offset.
+        rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 20:06:31.6-05:30")
+        self.assertEqual(rfc2579_date_time_object._number_of_seconds, 1281643591)
+        self.assertEqual(rfc2579_date_time_object.deciseconds, 6)
+        self.assertEqual(rfc2579_date_time_object.time_zone_offset, -330)
+        self.assertEqual(
+            rfc2579_date_time_object.CopyToDateTimeString(), "2010-08-12 20:06:31.6"
+        )
+
+        rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 20:06:31.6+02:00")
+        self.assertEqual(rfc2579_date_time_object.deciseconds, 6)
+        self.assertEqual(rfc2579_date_time_object.time_zone_offset, 120)
+
         rfc2579_date_time_object = RFC2579DateTimeInvalidYear()
 
         with self.assertRaises(ValueError):
@@ -247,6 +274,18 @@ class RFC2579DateTimeTest(unittest.TestCase):
         rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime()
         with self.assertRaises(ValueError):
             rfc2579_date_time_object.CopyFromDateTimeString("2020-01-01 12:00:00+14:00")
+
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.CopyFromDateTimeString(None)
+
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.CopyFromDateTimeString("")
+
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 20:06:31.65")
+
+        with self.assertRaises(ValueError):
+            rfc2579_date_time_object.CopyFromDateTimeString("2010-08-12 20:06:31.6+")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

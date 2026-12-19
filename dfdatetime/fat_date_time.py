@@ -94,6 +94,9 @@ class FATDateTime(interface.DateTimeValues):
           ValueError: if the month, day of month, hours, minutes or seconds
               value is out of bounds.
         """
+        if fat_date_time < 0 or fat_date_time > definitions.UINT32_MAX:
+            raise ValueError("FAT date time value out of bounds.")
+
         day_of_month = fat_date_time & 0x1F
         month = (fat_date_time >> 5) & 0x0F
         year = 1980 + ((fat_date_time >> 9) & 0x7F)

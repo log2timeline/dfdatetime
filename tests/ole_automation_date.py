@@ -198,6 +198,20 @@ class OLEAutomationDateTest(unittest.TestCase):
             date_with_time_of_day_tuple, (None, None, None, None, None, None)
         )
 
+    def testGetPlasoTimestamp(self):
+        """Tests the GetPlasoTimestamp function."""
+        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
+            timestamp=43044.480556
+        )
+        micro_posix_timestamp = ole_automation_date_object.GetPlasoTimestamp()
+        self.assertEqual(micro_posix_timestamp, 1509881520038400)
+
+        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
+            timestamp=8.0e174
+        )
+        with self.assertRaises(ValueError):
+            ole_automation_date_object.GetPlasoTimestamp()
+
     def testGetTimeOfDay(self):
         """Tests the GetTimeOfDay function."""
         ole_automation_date_object = ole_automation_date.OLEAutomationDate(

@@ -118,24 +118,6 @@ class GolangTime(interface.DateTimeValues):
 
         return self._normalized_timestamp
 
-    def _GetNumberOfSeconds(self, golang_timestamp):
-        """Retrieves the number of seconds from a Golang time.Time timestamp.
-
-        Args:
-          golang_timestamp (bytes): the Golang time.Time timestamp.
-
-        Returns:
-          tuple[int, int, int]: number of seconds since January 1, 1 00:00:00,
-              fraction of second in nanoseconds and time zone offset in minutes.
-
-        Raises:
-          ValueError: if the Golang time.Time timestamp could not be parsed.
-        """
-        number_of_seconds, nanoseconds, time_zone_offset, _ = (
-            self._ParseGolangTimestamp(golang_timestamp)
-        )
-        return number_of_seconds, nanoseconds, time_zone_offset
-
     def _ParseGolangTimestamp(self, golang_timestamp):
         """Parses a serialized Golang time.Time timestamp.
 
@@ -310,7 +292,7 @@ class GolangTime(interface.DateTimeValues):
         serializable_dict = self._CreateSerializableDict()
         serializable_dict.pop("time_zone_offset", None)
 
-        if self._golang_timestamp is not None and self._time_zone_offset is not None:
+        if self._golang_timestamp is not None:
             (encoded_offset,) = struct.unpack(">h", self._golang_timestamp[13:15])
             if encoded_offset == -1:
                 encoded_offset = 0

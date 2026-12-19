@@ -76,12 +76,34 @@ class Serializer:
         if class_name in ("InvalidTime", "Never", "NotSet"):
             json_dict.pop("string", None)
 
+        has_time_zone_offset = False
         time_zone_offset = None
-        if class_name in ("GolangTime", "RFC2579DateTime"):
+        if class_name in (
+            "GolangTime",
+            "InvalidTime",
+            "Never",
+            "NotSet",
+            "RFC2579DateTime",
+            "SemanticTime",
+        ):
+            has_time_zone_offset = "time_zone_offset" in json_dict
             time_zone_offset = json_dict.pop("time_zone_offset", None)
 
+        if class_name in ("InvalidTime", "Never", "NotSet", "SemanticTime"):
+            json_dict.pop("precision", None)
+
         date_time = factory.Factory.NewDateTimeValues(class_name, **json_dict)
-        if class_name == "GolangTime" and time_zone_offset is not None:
+        if (
+            class_name
+            in (
+                "GolangTime",
+                "InvalidTime",
+                "Never",
+                "NotSet",
+                "SemanticTime",
+            )
+            and has_time_zone_offset
+        ):
             date_time.time_zone_offset = time_zone_offset
         if is_local_time:
             date_time.is_local_time = is_local_time

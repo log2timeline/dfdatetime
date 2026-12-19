@@ -89,9 +89,16 @@ class DelphiDateTimeTest(unittest.TestCase):
         normalized_timestamp = delphi_date_time_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
 
-        for non_finite in (float("nan"), float("inf"), float("-inf")):
+        for invalid_value in (
+            float("nan"),
+            float("inf"),
+            float("-inf"),
+            -693594.0,
+            2958466.0,
+            8.0e174,
+        ):
             delphi_date_time_object = delphi_date_time.DelphiDateTime(
-                timestamp=non_finite
+                timestamp=invalid_value
             )
             self.assertIsNone(delphi_date_time_object._GetNormalizedTimestamp())
 
@@ -244,9 +251,7 @@ class DelphiDateTimeTest(unittest.TestCase):
         self.assertIsNone(micro_posix_timestamp)
 
         delphi_date_time_object = delphi_date_time.DelphiDateTime(timestamp=8.0e174)
-
-        with self.assertRaises(ValueError):
-            delphi_date_time_object.GetPlasoTimestamp()
+        self.assertIsNone(delphi_date_time_object.GetPlasoTimestamp())
 
     def testGetTimeOfDay(self):
         """Tests the GetTimeOfDay function."""

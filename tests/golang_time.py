@@ -183,53 +183,55 @@ class GolangTest(unittest.TestCase):
             "2000-01-01T12:23:45.000000000+01:00",
         )
 
-    def testGetNumberOfSeconds(self):
-        """Test the _GetNumberOfSeconds function."""
+    def testParseGolangTimestamp(self):
+        """Test the _ParseGolangTimestamp function."""
         golang_time_object = golang_time.GolangTime()
 
         golang_timestamp = bytes.fromhex("010000000000000002000000030004")
-        number_of_seconds, nanoseconds, time_zone_offset = (
-            golang_time_object._GetNumberOfSeconds(golang_timestamp)
+        number_of_seconds, nanoseconds, time_zone_offset, offset_seconds = (
+            golang_time_object._ParseGolangTimestamp(golang_timestamp)
         )
         self.assertEqual(number_of_seconds, 2)
         self.assertEqual(nanoseconds, 3)
         self.assertEqual(time_zone_offset, 4)
+        self.assertEqual(offset_seconds, 0)
 
         golang_timestamp = bytes.fromhex("02000000000000000500000006ffff08")
-        number_of_seconds, nanoseconds, time_zone_offset = (
-            golang_time_object._GetNumberOfSeconds(golang_timestamp)
+        number_of_seconds, nanoseconds, time_zone_offset, offset_seconds = (
+            golang_time_object._ParseGolangTimestamp(golang_timestamp)
         )
         self.assertEqual(number_of_seconds, 5)
         self.assertEqual(nanoseconds, 6)
         self.assertEqual(time_zone_offset, 0)
+        self.assertEqual(offset_seconds, 0)
 
         with self.assertRaises(ValueError):
             golang_timestamp = bytes.fromhex("0100")
-            golang_time_object._GetNumberOfSeconds(golang_timestamp)
+            golang_time_object._ParseGolangTimestamp(golang_timestamp)
 
         with self.assertRaises(ValueError):
             golang_timestamp = bytes.fromhex("020000000000000000000000000000")
-            golang_time_object._GetNumberOfSeconds(golang_timestamp)
+            golang_time_object._ParseGolangTimestamp(golang_timestamp)
 
         with self.assertRaises(ValueError):
             golang_timestamp = bytes.fromhex("ff0000000000000000000000000000")
-            golang_time_object._GetNumberOfSeconds(golang_timestamp)
+            golang_time_object._ParseGolangTimestamp(golang_timestamp)
 
         with self.assertRaises(ValueError):
             golang_timestamp = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-            golang_time_object._GetNumberOfSeconds(golang_timestamp)
+            golang_time_object._ParseGolangTimestamp(golang_timestamp)
 
         # Out-of-bounds nanoseconds and version 2 offset seconds are rejected.
         with self.assertRaises(ValueError):
-            golang_time_object._GetNumberOfSeconds(
+            golang_time_object._ParseGolangTimestamp(
                 struct.pack(">Bqih", 1, 63772480949, -1, 0)
             )
         with self.assertRaises(ValueError):
-            golang_time_object._GetNumberOfSeconds(
+            golang_time_object._ParseGolangTimestamp(
                 struct.pack(">Bqih", 1, 63772480949, 1000000000, 0)
             )
         with self.assertRaises(ValueError):
-            golang_time_object._GetNumberOfSeconds(
+            golang_time_object._ParseGolangTimestamp(
                 struct.pack(">Bqihb", 2, 63772480949, 0, 60, 60)
             )
 
@@ -261,11 +263,21 @@ class GolangTest(unittest.TestCase):
         self.assertEqual(golang_time_object._number_of_seconds, 63082326225)
         self.assertEqual(golang_time_object._nanoseconds, 567890000)
         self.assertIsNone(golang_time_object._time_zone_offset)
+        self.assertEqual(
+            golang_time_object.golang_timestamp,
+            bytes.fromhex("010000000eafffe8d121d95050ffff"),
+        )
 
+        # Matches Go time.Date(2000, 1, 1, 12, 23, 45, 567890000,
+        # time.FixedZone("", 3600)).MarshalBinary().
         golang_time_object.CopyFromDateTimeString("2000-01-01 12:23:45.567890+01:00")
         self.assertEqual(golang_time_object._number_of_seconds, 63082326225)
         self.assertEqual(golang_time_object._nanoseconds, 567890000)
         self.assertEqual(golang_time_object._time_zone_offset, 60)
+        self.assertEqual(
+            golang_time_object.golang_timestamp,
+            bytes.fromhex("010000000eafffdac121d95050003c"),
+        )
 
         # Test with invalid date string.
         with self.assertRaises(ValueError):
@@ -319,6 +331,27 @@ class GolangTest(unittest.TestCase):
             "golang_timestamp": (
                 b"\x01\x00\x00\x00\x0e\xaf\xff\xe8\xd1\x21\xd9\x50\x50\xff\xff"
             ),
+        }
+        serializable_dict = golang_time_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict, expected_serializable_dict)
+
+        golang_time_object = golang_time.GolangTime()
+        golang_time_object.CopyFromDateTimeString("2000-01-01 12:23:45.567890+01:00")
+        expected_serializable_dict = {
+            "__class_name__": "GolangTime",
+            "__type__": "DateTimeValues",
+            "golang_timestamp": bytes.fromhex("010000000eafffdac121d95050003c"),
+        }
+        serializable_dict = golang_time_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict, expected_serializable_dict)
+
+        golang_time_object = golang_time.GolangTime()
+        golang_time_object.CopyFromDateTimeString("2000-01-01 12:23:45.567890")
+        expected_serializable_dict = {
+            "__class_name__": "GolangTime",
+            "__type__": "DateTimeValues",
+            "golang_timestamp": bytes.fromhex("010000000eafffe8d121d95050ffff"),
+            "time_zone_offset": None,
         }
         serializable_dict = golang_time_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)

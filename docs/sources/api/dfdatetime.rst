@@ -20,14 +20,6 @@ dfdatetime.cocoa\_time module
    :show-inheritance:
    :undoc-members:
 
-dfdatetime.decorators module
-----------------------------
-
-.. automodule:: dfdatetime.decorators
-   :members:
-   :show-inheritance:
-   :undoc-members:
-
 dfdatetime.definitions module
 -----------------------------
 
@@ -176,6 +168,14 @@ dfdatetime.time\_elements module
 --------------------------------
 
 .. automodule:: dfdatetime.time_elements
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
+dfdatetime.time\_string\_parsers module
+---------------------------------------
+
+.. automodule:: dfdatetime.time_string_parsers
    :members:
    :show-inheritance:
    :undoc-members:

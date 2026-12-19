@@ -62,33 +62,21 @@ class DateTimeValues:
         (1970 * 365) + (1969 // 4) - (1969 // 100) + (1969 // 400) + 1
     )
 
-    _100_MILLISECONDS_PER_SECOND = 10
-    _10_MILLISECONDS_PER_SECOND = 100
-    _1_MILLISECOND_PER_SECOND = 1000
-    _100_MICROSECONDS_PER_SECOND = 10000
-    _10_MICROSECONDS_PER_SECOND = 100000
-    _1_MICROSECOND_PER_SECOND = 1000000
-    _100_NANOSECONDS_PER_SECOND = definitions.HUNDRED_NANOSECONDS_PER_SECOND
-    _10_NANOSECONDS_PER_SECOND = 100000000
-    _1_NANOSECOND_PER_SECOND = definitions.NANOSECONDS_PER_SECOND
-
-    _INT64_MIN = definitions.INT64_MIN
-    _INT64_MAX = definitions.INT64_MAX
-
-    _UINT32_MAX = definitions.UINT32_MAX
-    _UINT60_MAX = definitions.UINT60_MAX
-    _UINT64_MAX = definitions.UINT64_MAX
+    # Days before the start of each month in a non-leap year.
+    _DAYS_BEFORE_MONTH = (0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334)
 
     _REMAINDER_MULTIPLIER = {
-        definitions.PRECISION_1_MILLISECOND: _1_MILLISECOND_PER_SECOND,
-        definitions.PRECISION_10_MILLISECONDS: _10_MILLISECONDS_PER_SECOND,
-        definitions.PRECISION_100_MILLISECONDS: _100_MILLISECONDS_PER_SECOND,
-        definitions.PRECISION_1_MICROSECOND: _1_MICROSECOND_PER_SECOND,
-        definitions.PRECISION_10_MICROSECONDS: _10_MICROSECONDS_PER_SECOND,
-        definitions.PRECISION_100_MICROSECONDS: _100_MICROSECONDS_PER_SECOND,
-        definitions.PRECISION_1_NANOSECOND: _1_NANOSECOND_PER_SECOND,
-        definitions.PRECISION_10_NANOSECONDS: _10_NANOSECONDS_PER_SECOND,
-        definitions.PRECISION_100_NANOSECONDS: _100_NANOSECONDS_PER_SECOND,
+        definitions.PRECISION_1_MILLISECOND: definitions.MILLISECONDS_PER_SECOND,
+        definitions.PRECISION_10_MILLISECONDS: definitions.CENTISECONDS_PER_SECOND,
+        definitions.PRECISION_100_MILLISECONDS: definitions.DECISECONDS_PER_SECOND,
+        definitions.PRECISION_1_MICROSECOND: definitions.MICROSECONDS_PER_SECOND,
+        definitions.PRECISION_10_MICROSECONDS: 100000,
+        definitions.PRECISION_100_MICROSECONDS: definitions.DECIMILLISECONDS_PER_SECOND,
+        definitions.PRECISION_1_NANOSECOND: definitions.NANOSECONDS_PER_SECOND,
+        definitions.PRECISION_10_NANOSECONDS: 100000000,
+        definitions.PRECISION_100_NANOSECONDS: (
+            definitions.HUNDRED_NANOSECONDS_PER_SECOND
+        ),
     }
 
     def __init__(self, is_delta=False, precision=None, time_zone_offset=None):
@@ -339,9 +327,13 @@ class DateTimeValues:
         if date_string[4] != "-" or date_string[7] != "-":
             raise ValueError("Invalid date string.")
 
-        year = self._ParseDigits(date_string[0:4], "Unable to parse year.")
-        month = self._ParseDigits(date_string[5:7], "Unable to parse month.")
-        day_of_month = self._ParseDigits(
+        year = time_string_parsers.ParseDigits(
+            date_string[0:4], "Unable to parse year."
+        )
+        month = time_string_parsers.ParseDigits(
+            date_string[5:7], "Unable to parse month."
+        )
+        day_of_month = time_string_parsers.ParseDigits(
             date_string[8:10], "Unable to parse day of month."
         )
 
@@ -437,17 +429,23 @@ class DateTimeValues:
         if time_string[2] != ":" or time_string[5] != ":":
             raise ValueError("Invalid time string.")
 
-        hours = self._ParseDigits(time_string[0:2], "Unable to parse hours.")
+        hours = time_string_parsers.ParseDigits(
+            time_string[0:2], "Unable to parse hours."
+        )
 
         if hours not in range(0, 24):
             raise ValueError(f"Hours value: {hours:d} out of bounds.")
 
-        minutes = self._ParseDigits(time_string[3:5], "Unable to parse minutes.")
+        minutes = time_string_parsers.ParseDigits(
+            time_string[3:5], "Unable to parse minutes."
+        )
 
         if minutes not in range(0, 60):
             raise ValueError(f"Minutes value: {minutes:d} out of bounds.")
 
-        seconds = self._ParseDigits(time_string[6:8], "Unable to parse day of seconds.")
+        seconds = time_string_parsers.ParseDigits(
+            time_string[6:8], "Unable to parse day of seconds."
+        )
 
         # TODO: support a leap second?
         if seconds not in range(0, 60):
@@ -473,7 +471,7 @@ class DateTimeValues:
             if time_fraction_length not in (3, 6, 9):
                 raise ValueError("Invalid time string.")
 
-            time_fraction = self._ParseDigits(
+            time_fraction = time_string_parsers.ParseDigits(
                 time_string[9:time_zone_string_index], "Unable to parse time fraction."
             )
 
@@ -487,7 +485,7 @@ class DateTimeValues:
             raise ValueError("Invalid time string.")
 
         if time_zone_string_index < time_string_length:
-            time_zone_offset = self._ParseTimeZoneOffset(
+            time_zone_offset = time_string_parsers.ParseTimeZoneOffset(
                 time_string[time_zone_string_index:]
             )
 
@@ -507,7 +505,7 @@ class DateTimeValues:
             serializable_dict["is_local_time"] = True
         if self._precision and self._precision != self._DEFAULT_PRECISION:
             serializable_dict["precision"] = self._precision
-        if self._time_zone_offset:
+        if self._time_zone_offset is not None:
             serializable_dict["time_zone_offset"] = self._time_zone_offset
         if self.time_zone_hint:
             serializable_dict["time_zone_hint"] = self.time_zone_hint
@@ -831,14 +829,13 @@ class DateTimeValues:
         if month not in range(1, 13):
             raise ValueError("Month value out of bounds.")
 
-        number_of_days += sum(
-            definitions.DAYS_PER_MONTH[index] for index in range(month - 1)
-        )
-        if month > 2 and self._IsLeapYear(year):
+        is_leap_year = self._IsLeapYear(year)
+        number_of_days += self._DAYS_BEFORE_MONTH[month - 1]
+        if month > 2 and is_leap_year:
             number_of_days += 1
 
-        days_per_month = self._GetDaysPerMonth(year, month)
-        if month == 2 and self._is_delta:
+        days_per_month = definitions.DAYS_PER_MONTH[month - 1]
+        if month == 2 and (is_leap_year or self._is_delta):
             days_per_month = 29
 
         if day_of_month < 1 or day_of_month > days_per_month:
@@ -877,36 +874,6 @@ class DateTimeValues:
         """
         # pylint: disable=consider-using-ternary
         return (year % 4 == 0 and year % 100 != 0) or year % 400 == 0
-
-    @classmethod
-    def _ParseDigits(cls, value_string, error_message):
-        """Parses a string of ASCII digits into an integer.
-
-        Args:
-          value_string (str): string containing only ASCII digits.
-          error_message (str): error message if parsing fails.
-
-        Returns:
-          int: parsed integer value.
-
-        Raises:
-          ValueError: if the string does not consist solely of ASCII digits.
-        """
-        return time_string_parsers.ParseDigits(value_string, error_message)
-
-    def _ParseTimeZoneOffset(self, time_zone_string):
-        """Parses a [+-]hh:mm time zone offset string into minutes.
-
-        Args:
-          time_zone_string (str): time zone offset string formatted as [+-]hh:mm.
-
-        Returns:
-          int: time zone offset in minutes from UTC.
-
-        Raises:
-          ValueError: if the time zone offset string is invalid or out of bounds.
-        """
-        return time_string_parsers.ParseTimeZoneOffset(time_zone_string)
 
     @abc.abstractmethod
     def CopyFromDateTimeString(self, time_string):

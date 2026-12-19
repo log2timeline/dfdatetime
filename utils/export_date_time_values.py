@@ -89,11 +89,11 @@ class DateTimeValuesDocumentationGenerator:
           str: formatted bounds string, or None if neither bound is set.
         """
         if minimum is not None and maximum is not None:
-            return f"`{minimum:d}` through `{maximum:d}`"
+            return f"{minimum:d} through {maximum:d}"
         if minimum is not None:
-            return f"minimum `{minimum:d}`"
+            return f"minimum {minimum:d}"
         if maximum is not None:
-            return f"maximum `{maximum:d}`"
+            return f"maximum {maximum:d}"
         return None
 
     def _FormatDescriptionLines(self, lines):
@@ -179,8 +179,8 @@ class DateTimeValuesDocumentationGenerator:
 
         precision_description = self._PRECISION_DESCRIPTIONS.get(precision)
         if precision_description:
-            return f"{precision_description:s} (`{precision:s}`)"
-        return f"`{precision:s}`"
+            return f"{precision_description:s} ({precision:s})"
+        return precision
 
     def _ParseDocstring(self, docstring):
         """Parses summary, description, and references from a class docstring.
@@ -305,10 +305,10 @@ class DateTimeValuesDocumentationGenerator:
 
         for descriptor in descriptors:
             precision_text = self._FormatPrecision(descriptor.default_precision) or "-"
-            epoch_text = f"`{descriptor.epoch:s}`" if descriptor.epoch else "-"
+            epoch_text = descriptor.epoch or "-"
             summary_text = descriptor.summary.replace("|", "\\|")
             lines.append(
-                f"`{descriptor.class_name:s}` | `{descriptor.module_name:s}` | "
+                f"{descriptor.class_name:s} | {descriptor.module_name:s} | "
                 f"{precision_text:s} | {epoch_text:s} | {summary_text:s}"
             )
 
@@ -335,13 +335,13 @@ class DateTimeValuesDocumentationGenerator:
                 [
                     "Attribute | Value",
                     "--- | ---",
-                    f"Module | `{descriptor.module_name:s}`",
+                    f"Module | {descriptor.module_name:s}",
                     f"Default precision | {precision_text:s}",
                 ]
             )
 
             if descriptor.epoch is not None:
-                lines.append(f"Epoch | `{descriptor.epoch:s}`")
+                lines.append(f"Epoch | {descriptor.epoch:s}")
 
             timestamp_bounds = self._FormatBounds(
                 descriptor.minimum_timestamp, descriptor.maximum_timestamp

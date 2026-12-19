@@ -6,35 +6,35 @@ The information below is generated from dfDateTime version 20261219.
 
 Class | Module | Default precision | Epoch | Description
 --- | --- | --- | --- | ---
-`APFSTime` | `dfdatetime.apfs_time` | 1 nanosecond (`1ns`) | `1970-01-01` | Apple File System (APFS) timestamp.
-`CocoaTime` | `dfdatetime.cocoa_time` | 1 second (`1s`) | `2001-01-01` | Cocoa timestamp.
-`DelphiDateTime` | `dfdatetime.delphi_date_time` | 1 millisecond (`1ms`) | `1899-12-30` | Delphi TDateTime timestamp.
-`DotNetDateTime` | `dfdatetime.dotnet_datetime` | 100 nanoseconds (`100ns`) | `0001-01-01` | .NET DateTime ticks.
-`FakeTime` | `dfdatetime.fake_time` | 1 microsecond (`1us`) | `1970-01-01` | Fake timestamp.
-`FATDateTime` | `dfdatetime.fat_date_time` | 2 seconds (`2s`) | `1980-01-01` | FAT date time.
-`FATTimestamp` | `dfdatetime.fat_date_time` | 10 milliseconds (`10ms`) | `1980-01-01` | FAT timestamp.
-`Filetime` | `dfdatetime.filetime` | 100 nanoseconds (`100ns`) | `1601-01-01` | FILETIME timestamp.
-`GolangTime` | `dfdatetime.golang_time` | 1 nanosecond (`1ns`) | `0001-01-01` | Golang time.Time timestamp.
-`HFSTime` | `dfdatetime.hfs_time` | 1 second (`1s`) | `1904-01-01` | HFS timestamp.
-`InvalidTime` | `dfdatetime.semantic_time` | - | - | Semantic time that represents invalid.
-`JavaTime` | `dfdatetime.java_time` | 1 millisecond (`1ms`) | `1970-01-01` | Java java.util.Date timestamp.
-`Never` | `dfdatetime.semantic_time` | - | - | Semantic time that represents never.
-`NotSet` | `dfdatetime.semantic_time` | - | - | Semantic time that represents not set.
-`OLEAutomationDate` | `dfdatetime.ole_automation_date` | 1 microsecond (`1us`) | `1899-12-30` | OLE Automation date.
-`PosixTime` | `dfdatetime.posix_time` | 1 second (`1s`) | `1970-01-01` | POSIX timestamp.
-`PosixTimeInMicroseconds` | `dfdatetime.posix_time` | 1 microsecond (`1us`) | `1970-01-01` | POSIX timestamp in microseconds.
-`PosixTimeInMilliseconds` | `dfdatetime.posix_time` | 1 millisecond (`1ms`) | `1970-01-01` | POSIX timestamp in milliseconds.
-`PosixTimeInNanoseconds` | `dfdatetime.posix_time` | 1 nanosecond (`1ns`) | `1970-01-01` | POSIX timestamp in nanoseconds.
-`RFC2579DateTime` | `dfdatetime.rfc2579_date_time` | 100 milliseconds (`100ms`) | - | RFC2579 date-time.
-`SemanticTime` | `dfdatetime.semantic_time` | - | - | Semantic time.
-`Systemtime` | `dfdatetime.systemtime` | 1 millisecond (`1ms`) | - | SYSTEMTIME structure.
-`TimeElements` | `dfdatetime.time_elements` | 1 second (`1s`) | - | Time elements.
-`TimeElementsInMicroseconds` | `dfdatetime.time_elements` | 1 microsecond (`1us`) | - | Time elements in microseconds.
-`TimeElementsInMilliseconds` | `dfdatetime.time_elements` | 1 millisecond (`1ms`) | - | Time elements in milliseconds.
-`TimeElementsInNanoseconds` | `dfdatetime.time_elements` | 1 nanosecond (`1ns`) | - | Time elements in nanoseconds.
-`TimeElementsWithFractionOfSecond` | `dfdatetime.time_elements` | 1 second (`1s`) | - | Time elements with a fraction of second interface.
-`UUIDTime` | `dfdatetime.uuid_time` | 100 nanoseconds (`100ns`) | `1582-10-15` | UUID version 1 timestamp.
-`WebKitTime` | `dfdatetime.webkit_time` | 1 microsecond (`1us`) | `1601-01-01` | WebKit timestamp.
+APFSTime | dfdatetime.apfs_time | 1 nanosecond (1ns) | 1970-01-01 | Apple File System (APFS) timestamp.
+CocoaTime | dfdatetime.cocoa_time | 1 second (1s) | 2001-01-01 | Cocoa timestamp.
+DelphiDateTime | dfdatetime.delphi_date_time | 1 millisecond (1ms) | 1899-12-30 | Delphi TDateTime timestamp.
+DotNetDateTime | dfdatetime.dotnet_datetime | 100 nanoseconds (100ns) | 0001-01-01 | .NET DateTime ticks.
+FakeTime | dfdatetime.fake_time | 1 microsecond (1us) | 1970-01-01 | Fake timestamp.
+FATDateTime | dfdatetime.fat_date_time | 2 seconds (2s) | 1980-01-01 | FAT date time.
+FATTimestamp | dfdatetime.fat_date_time | 10 milliseconds (10ms) | 1980-01-01 | FAT timestamp.
+Filetime | dfdatetime.filetime | 100 nanoseconds (100ns) | 1601-01-01 | FILETIME timestamp.
+GolangTime | dfdatetime.golang_time | 1 nanosecond (1ns) | 0001-01-01 | Golang time.Time timestamp.
+HFSTime | dfdatetime.hfs_time | 1 second (1s) | 1904-01-01 | HFS timestamp.
+InvalidTime | dfdatetime.semantic_time | - | - | Semantic time that represents invalid.
+JavaTime | dfdatetime.java_time | 1 millisecond (1ms) | 1970-01-01 | Java java.util.Date timestamp.
+Never | dfdatetime.semantic_time | - | - | Semantic time that represents never.
+NotSet | dfdatetime.semantic_time | - | - | Semantic time that represents not set.
+OLEAutomationDate | dfdatetime.ole_automation_date | 1 microsecond (1us) | 1899-12-30 | OLE Automation date.
+PosixTime | dfdatetime.posix_time | 1 second (1s) | 1970-01-01 | POSIX timestamp.
+PosixTimeInMicroseconds | dfdatetime.posix_time | 1 microsecond (1us) | 1970-01-01 | POSIX timestamp in microseconds.
+PosixTimeInMilliseconds | dfdatetime.posix_time | 1 millisecond (1ms) | 1970-01-01 | POSIX timestamp in milliseconds.
+PosixTimeInNanoseconds | dfdatetime.posix_time | 1 nanosecond (1ns) | 1970-01-01 | POSIX timestamp in nanoseconds.
+RFC2579DateTime | dfdatetime.rfc2579_date_time | 100 milliseconds (100ms) | - | RFC2579 date-time.
+SemanticTime | dfdatetime.semantic_time | - | - | Semantic time.
+Systemtime | dfdatetime.systemtime | 1 millisecond (1ms) | - | SYSTEMTIME structure.
+TimeElements | dfdatetime.time_elements | 1 second (1s) | - | Time elements.
+TimeElementsInMicroseconds | dfdatetime.time_elements | 1 microsecond (1us) | - | Time elements in microseconds.
+TimeElementsInMilliseconds | dfdatetime.time_elements | 1 millisecond (1ms) | - | Time elements in milliseconds.
+TimeElementsInNanoseconds | dfdatetime.time_elements | 1 nanosecond (1ns) | - | Time elements in nanoseconds.
+TimeElementsWithFractionOfSecond | dfdatetime.time_elements | 1 second (1s) | - | Time elements with a fraction of second interface.
+UUIDTime | dfdatetime.uuid_time | 100 nanoseconds (100ns) | 1582-10-15 | UUID version 1 timestamp.
+WebKitTime | dfdatetime.webkit_time | 1 microsecond (1us) | 1601-01-01 | WebKit timestamp.
 
 ## Details
 
@@ -44,10 +44,10 @@ Apple File System (APFS) timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.apfs_time`
-Default precision | 1 nanosecond (`1ns`)
-Epoch | `1970-01-01`
-Timestamp bounds | `-9223372036854775808` through `9223372036854775807`
+Module | dfdatetime.apfs_time
+Default precision | 1 nanosecond (1ns)
+Epoch | 1970-01-01
+Timestamp bounds | -9223372036854775808 through 9223372036854775807
 
 The APFS timestamp is a signed 64-bit integer that contains the number of
 nanoseconds since 1970-01-01 00:00:00 (supported date range:
@@ -60,9 +60,9 @@ Cocoa timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.cocoa_time`
-Default precision | 1 second (`1s`)
-Epoch | `2001-01-01`
+Module | dfdatetime.cocoa_time
+Default precision | 1 second (1s)
+Epoch | 2001-01-01
 
 The Cocoa timestamp is a 32-bit or 64-bit floating point value that
 contains the number of seconds since 2001-01-01 00:00:00 (also known as
@@ -80,10 +80,10 @@ Delphi TDateTime timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.delphi_date_time`
-Default precision | 1 millisecond (`1ms`)
-Epoch | `1899-12-30`
-Year bounds | `1` through `9999`
+Module | dfdatetime.delphi_date_time
+Default precision | 1 millisecond (1ms)
+Epoch | 1899-12-30
+Year bounds | 1 through 9999
 
 The Delphi TDateTime timestamp is a floating point value that contains
 the number of days since 1899-12-30 00:00:00 (also known as the epoch),
@@ -100,11 +100,11 @@ The supported date range is 0001-01-01 00:00:00.000 through
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.dotnet_datetime`
-Default precision | 100 nanoseconds (`100ns`)
-Epoch | `0001-01-01`
-Timestamp bounds | `0` through `18446744073709551615`
-Year bounds | `1` through `9999`
+Module | dfdatetime.dotnet_datetime
+Default precision | 100 nanoseconds (100ns)
+Epoch | 0001-01-01
+Timestamp bounds | 0 through 18446744073709551615
+Year bounds | 1 through 9999
 
 The .NET DateTime timestamp is a 64-bit integer that contains the date and
 time as the number of 100-nanosecond intervals since 0001-01-01 00:00:00
@@ -123,9 +123,9 @@ Fake timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.fake_time`
-Default precision | 1 microsecond (`1us`)
-Epoch | `1970-01-01`
+Module | dfdatetime.fake_time
+Default precision | 1 microsecond (1us)
+Epoch | 1970-01-01
 
 The fake timestamp is intended for testing purposes. On initialization
 it contains the current time in UTC in microsecond precision.
@@ -136,10 +136,10 @@ FAT date time.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.fat_date_time`
-Default precision | 2 seconds (`2s`)
-Epoch | `1980-01-01`
-Year bounds | `1980` through `2107`
+Module | dfdatetime.fat_date_time
+Default precision | 2 seconds (2s)
+Epoch | 1980-01-01
+Year bounds | 1980 through 2107
 
 The FAT date time is mainly used in DOS/Windows file formats and FAT.
 
@@ -173,11 +173,11 @@ FAT timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.fat_date_time`
-Default precision | 10 milliseconds (`10ms`)
-Epoch | `1980-01-01`
-Timestamp bounds | minimum `0`
-Year bounds | `1980` through `2107`
+Module | dfdatetime.fat_date_time
+Default precision | 10 milliseconds (10ms)
+Epoch | 1980-01-01
+Timestamp bounds | minimum 0
+Year bounds | 1980 through 2107
 
 The FAT timestamp is an unsigned integer that contains the number of
 10-millisecond intervals since 1980-01-01 00:00:00 (also known as
@@ -189,11 +189,11 @@ FILETIME timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.filetime`
-Default precision | 100 nanoseconds (`100ns`)
-Epoch | `1601-01-01`
-Timestamp bounds | `0` through `18446744073709551615`
-Year bounds | minimum `1601`
+Module | dfdatetime.filetime
+Default precision | 100 nanoseconds (100ns)
+Epoch | 1601-01-01
+Timestamp bounds | 0 through 18446744073709551615
+Year bounds | minimum 1601
 
 The FILETIME timestamp is a 64-bit integer that contains the number
 of 100-nanosecond intervals since 1601-01-01 00:00:00. The time zone
@@ -216,9 +216,9 @@ Golang time.Time timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.golang_time`
-Default precision | 1 nanosecond (`1ns`)
-Epoch | `0001-01-01`
+Module | dfdatetime.golang_time
+Default precision | 1 nanosecond (1ns)
+Epoch | 0001-01-01
 
 A Golang time.Time timestamp contains the number of nanoseconds since
 January 1, 1 UTC. Depending on the version of the timestamp, the time
@@ -257,11 +257,11 @@ HFS timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.hfs_time`
-Default precision | 1 second (`1s`)
-Epoch | `1904-01-01`
-Timestamp bounds | `0` through `4294967295`
-Year bounds | `1904` through `2040`
+Module | dfdatetime.hfs_time
+Default precision | 1 second (1s)
+Epoch | 1904-01-01
+Timestamp bounds | 0 through 4294967295
+Year bounds | 1904 through 2040
 
 The HFS timestamp is an unsigned 32-bit integer that contains the number of
 seconds since 1904-01-01 00:00:00 (supported date range: 1904-01-01 00:00:00
@@ -282,7 +282,7 @@ Semantic time that represents invalid.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.semantic_time`
+Module | dfdatetime.semantic_time
 Default precision | None
 
 ### JavaTime
@@ -291,10 +291,10 @@ Java java.util.Date timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.java_time`
-Default precision | 1 millisecond (`1ms`)
-Epoch | `1970-01-01`
-Timestamp bounds | `-9223372036854775808` through `9223372036854775807`
+Module | dfdatetime.java_time
+Default precision | 1 millisecond (1ms)
+Epoch | 1970-01-01
+Timestamp bounds | -9223372036854775808 through 9223372036854775807
 
 The Java java.util.Date timestamp is a signed 64-bit integer that contains
 the number of milliseconds since 1970-01-01 00:00:00 (also known as the
@@ -311,7 +311,7 @@ Semantic time that represents never.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.semantic_time`
+Module | dfdatetime.semantic_time
 Default precision | None
 
 ### NotSet
@@ -320,7 +320,7 @@ Semantic time that represents not set.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.semantic_time`
+Module | dfdatetime.semantic_time
 Default precision | None
 
 ### OLEAutomationDate
@@ -329,9 +329,9 @@ OLE Automation date.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.ole_automation_date`
-Default precision | 1 microsecond (`1us`)
-Epoch | `1899-12-30`
+Module | dfdatetime.ole_automation_date
+Default precision | 1 microsecond (1us)
+Epoch | 1899-12-30
 
 The OLE Automation date (also known as Floatingtime or Application time) is
 a floating point value that contains the number of days since 1899-12-30
@@ -351,9 +351,9 @@ POSIX timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.posix_time`
-Default precision | 1 second (`1s`)
-Epoch | `1970-01-01`
+Module | dfdatetime.posix_time
+Default precision | 1 second (1s)
+Epoch | 1970-01-01
 
 The POSIX timestamp is a signed integer that contains the number of
 seconds since 1970-01-01 00:00:00 (also known as the POSIX epoch).
@@ -374,9 +374,9 @@ POSIX timestamp in microseconds.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.posix_time`
-Default precision | 1 microsecond (`1us`)
-Epoch | `1970-01-01`
+Module | dfdatetime.posix_time
+Default precision | 1 microsecond (1us)
+Epoch | 1970-01-01
 
 Variant of the POSIX timestamp in microseconds.
 
@@ -386,9 +386,9 @@ POSIX timestamp in milliseconds.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.posix_time`
-Default precision | 1 millisecond (`1ms`)
-Epoch | `1970-01-01`
+Module | dfdatetime.posix_time
+Default precision | 1 millisecond (1ms)
+Epoch | 1970-01-01
 
 Variant of the POSIX timestamp in milliseconds.
 
@@ -398,9 +398,9 @@ POSIX timestamp in nanoseconds.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.posix_time`
-Default precision | 1 nanosecond (`1ns`)
-Epoch | `1970-01-01`
+Module | dfdatetime.posix_time
+Default precision | 1 nanosecond (1ns)
+Epoch | 1970-01-01
 
 Variant of the POSIX timestamp in nanoseconds.
 
@@ -410,9 +410,9 @@ RFC2579 date-time.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.rfc2579_date_time`
-Default precision | 100 milliseconds (`100ms`)
-Year bounds | `0` through `65536`
+Module | dfdatetime.rfc2579_date_time
+Default precision | 100 milliseconds (100ms)
+Year bounds | 0 through 65536
 
 The RFC2579 date-time structure is 11 bytes of size and contains:
 
@@ -441,7 +441,7 @@ Semantic time.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.semantic_time`
+Module | dfdatetime.semantic_time
 Default precision | None
 
 Semantic time is a term to describe date and time values that have specific
@@ -453,9 +453,9 @@ SYSTEMTIME structure.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.systemtime`
-Default precision | 1 millisecond (`1ms`)
-Year bounds | `1601` through `30827`
+Module | dfdatetime.systemtime
+Default precision | 1 millisecond (1ms)
+Year bounds | 1601 through 30827
 
 The SYSTEMTIME structure is 16 bytes of size and contains:
 
@@ -486,8 +486,8 @@ Time elements.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.time_elements`
-Default precision | 1 second (`1s`)
+Module | dfdatetime.time_elements
+Default precision | 1 second (1s)
 
 Time elements contain separate values for year, month, day of month,
 hours, minutes and seconds.
@@ -498,8 +498,8 @@ Time elements in microseconds.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.time_elements`
-Default precision | 1 microsecond (`1us`)
+Module | dfdatetime.time_elements
+Default precision | 1 microsecond (1us)
 
 ### TimeElementsInMilliseconds
 
@@ -507,8 +507,8 @@ Time elements in milliseconds.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.time_elements`
-Default precision | 1 millisecond (`1ms`)
+Module | dfdatetime.time_elements
+Default precision | 1 millisecond (1ms)
 
 ### TimeElementsInNanoseconds
 
@@ -516,8 +516,8 @@ Time elements in nanoseconds.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.time_elements`
-Default precision | 1 nanosecond (`1ns`)
+Module | dfdatetime.time_elements
+Default precision | 1 nanosecond (1ns)
 
 ### TimeElementsWithFractionOfSecond
 
@@ -525,8 +525,8 @@ Time elements with a fraction of second interface.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.time_elements`
-Default precision | 1 second (`1s`)
+Module | dfdatetime.time_elements
+Default precision | 1 second (1s)
 
 ### UUIDTime
 
@@ -534,11 +534,11 @@ UUID version 1 timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.uuid_time`
-Default precision | 100 nanoseconds (`100ns`)
-Epoch | `1582-10-15`
-Timestamp bounds | `0` through `1152921504606846975`
-Year bounds | minimum `1582`
+Module | dfdatetime.uuid_time
+Default precision | 100 nanoseconds (100ns)
+Epoch | 1582-10-15
+Timestamp bounds | 0 through 1152921504606846975
+Year bounds | minimum 1582
 
 The UUID version 1 timestamp is an unsigned 60-bit value that contains
 the number of 100-nanosecond intervals since 1582-10-15 00:00:00. The
@@ -554,10 +554,10 @@ WebKit timestamp.
 
 Attribute | Value
 --- | ---
-Module | `dfdatetime.webkit_time`
-Default precision | 1 microsecond (`1us`)
-Epoch | `1601-01-01`
-Timestamp bounds | `-9223372036854775808` through `9223372036854775807`
+Module | dfdatetime.webkit_time
+Default precision | 1 microsecond (1us)
+Epoch | 1601-01-01
+Timestamp bounds | -9223372036854775808 through 9223372036854775807
 
 The WebKit timestamp is a signed 64-bit integer that contains the number of
 microseconds since 1601-01-01 00:00:00. The time zone is externally

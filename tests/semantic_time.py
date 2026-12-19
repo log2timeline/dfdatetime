@@ -38,6 +38,16 @@ class SemanticTimeTest(unittest.TestCase):
         self.assertTrue(semantic_time_object1 < semantic_time_object2)
         self.assertTrue(semantic_time_object1 != semantic_time_object2)
 
+        yesterday = semantic_time.SemanticTime(string="Yesterday")
+        tomorrow = semantic_time.SemanticTime(string="Tomorrow")
+        yesterday_copy = semantic_time.SemanticTime(string="Yesterday")
+        self.assertFalse(yesterday == tomorrow)
+        self.assertTrue(yesterday != tomorrow)
+        self.assertTrue(yesterday == yesterday_copy)
+        self.assertFalse(yesterday != yesterday_copy)
+        self.assertTrue(tomorrow < yesterday)
+        self.assertTrue(yesterday > tomorrow)
+
         date_time_values1 = interface.TestDateTimeValues()
 
         self.assertFalse(semantic_time_object1 == date_time_values1)
@@ -194,6 +204,21 @@ class NeverTest(unittest.TestCase):
         self.assertFalse(never_time_object1 <= date_time_values1)
         self.assertFalse(never_time_object1 < date_time_values1)
         self.assertTrue(never_time_object1 != date_time_values1)
+
+        self.assertFalse(date_time_values1 == never_time_object1)
+        self.assertFalse(date_time_values1 >= never_time_object1)
+        self.assertFalse(date_time_values1 > never_time_object1)
+        self.assertTrue(date_time_values1 <= never_time_object1)
+        self.assertTrue(date_time_values1 < never_time_object1)
+        self.assertTrue(date_time_values1 != never_time_object1)
+        self.assertEqual(
+            sorted([date_time_values1, never_time_object1]),
+            [date_time_values1, never_time_object1],
+        )
+        self.assertEqual(
+            sorted([never_time_object1, date_time_values1]),
+            [date_time_values1, never_time_object1],
+        )
 
         self.assertFalse(never_time_object1 == 0.0)
 

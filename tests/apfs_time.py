@@ -43,9 +43,14 @@ class APFSTimeTest(unittest.TestCase):
 
     def testCopyFromDateTimeString(self):
         """Tests the CopyFromDateTimeString function."""
-        apfs_time_object = apfs_time.APFSTime()
+        apfs_time_object = apfs_time.APFSTime(timestamp=1000)
         with self.assertRaises(ValueError):
             apfs_time_object.CopyFromDateTimeString("2554-07-21 23:34:34.000000")
+        self.assertEqual(apfs_time_object.timestamp, 1000)
+
+        with self.assertRaises(ValueError):
+            apfs_time_object.CopyFromDateTimeString("1600-01-01 00:00:00")
+        self.assertEqual(apfs_time_object.timestamp, 1000)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

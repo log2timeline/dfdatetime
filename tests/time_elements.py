@@ -303,14 +303,29 @@ class TimeElementsTest(unittest.TestCase):
                 "Sun, 20 XXX 82 11:57:09 GMT"
             )
 
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, "Invalid year: XX."):
             time_elements_object._CopyDateTimeFromStringRFC822(
                 "Sun, 20 Jun XX 11:57:09 GMT"
             )
 
         with self.assertRaises(ValueError):
             time_elements_object._CopyDateTimeFromStringRFC822(
+                "Sun, 20 Jun 82 11:57:09"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC822(
                 "Sun, 20 Jun 82 XX:XX:XX XXX"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC822(
+                "Sun, 20 Jun -1 11:57:09 GMT"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC822(
+                "Sun, +5 Jun 82 11:57:09 GMT"
             )
 
     def testCopyDateTimeFromStringRFC1123(self):
@@ -391,6 +406,11 @@ class TimeElementsTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             time_elements_object._CopyDateTimeFromStringRFC1123(
+                "Sun, 20 Jun 1982 11:57:09"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC1123(
                 "XXX, 20 Jun 1982 11:57:09 GMT BOGUS"
             )
 
@@ -417,6 +437,16 @@ class TimeElementsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             time_elements_object._CopyDateTimeFromStringRFC1123(
                 "Sun, 20 Jun 1982 XX:XX:XX XXX"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC1123(
+                "Sun, 20 Jun -100 11:57:09 GMT"
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC1123(
+                "Sun, +5 Jun 1982 11:57:09 GMT"
             )
 
     def testCopyDateTimeFromStringRFC2822(self):
@@ -580,6 +610,11 @@ class TimeElementsTest(unittest.TestCase):
                 "Sun, 20 Jun 1982 11:57:09 XXX"
             )
 
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyDateTimeFromStringRFC2822(
+                "Sun, \u0662\u0660 Jun \u0661\u0669\u0668\u0662 11:57:09 +0000"
+            )
+
     # TODO: add tests for _CopyFromDateTimeValues
 
     def testCopyTimeFromStringISO8601(self):
@@ -665,6 +700,43 @@ class TimeElementsTest(unittest.TestCase):
             "20:23:56.327124519-05:00"
         )
         self.assertEqual(time_tuple, expected_time_tuple)
+
+        expected_time_tuple = (20, 6, None, None, 330)
+        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:06+05:30")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
+        expected_time_tuple = (20, 6, None, None, 600)
+        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:06+10:00")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
+        expected_time_tuple = (20, 6, None, None, 0)
+        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:06Z")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
+        expected_time_tuple = (20, None, None, None, 60)
+        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20+01:00")
+        self.assertEqual(time_tuple, expected_time_tuple)
+
+        # Long fractional strings truncate instead of rounding up to 1.0.
+        time_tuple = time_elements_object._CopyTimeFromStringISO8601(
+            "12:00:00." + "9" * 29
+        )
+        self.assertEqual(time_tuple, (12, 0, 0, 999999999, None))
+
+        time_tuple = time_elements_object._CopyTimeFromStringISO8601("12." + "9" * 29)
+        self.assertEqual(time_tuple, (12, 59, 59, 999999999, None))
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyTimeFromStringISO8601("20:06x")
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyTimeFromStringISO8601("20:06:31.1_2")
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyTimeFromStringISO8601("20:06:31. 12")
+
+        with self.assertRaises(ValueError):
+            time_elements_object._CopyTimeFromStringISO8601("20:06:31++1:00")
 
         with self.assertRaises(ValueError):
             time_elements_object._CopyTimeFromStringISO8601("")
@@ -843,7 +915,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31")
@@ -851,7 +923,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
@@ -859,7 +931,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
@@ -883,7 +955,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, -11644387200)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
     def testCopyFromStringISO8601(self):
         """Tests the CopyFromStringISO8601 function."""
@@ -895,7 +967,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31")
@@ -903,7 +975,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31+00:00")
@@ -919,7 +991,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31.546875")
@@ -927,7 +999,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31,546875")
@@ -935,7 +1007,7 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31.546875-01:00")
@@ -960,6 +1032,12 @@ class TimeElementsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1330980000)
         self.assertEqual(time_elements_object._time_zone_offset, 0)
+
+        time_elements_object.CopyFromStringISO8601("2010-08-12T20:06+05:30")
+        self.assertEqual(
+            time_elements_object.CopyToDateTimeStringISO8601(),
+            "2010-08-12T20:06:00+05:30",
+        )
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
@@ -1023,6 +1101,8 @@ class TimeElementsTest(unittest.TestCase):
         time_elements_object = time_elements.TimeElements()
 
         expected_time_elements_tuple = (2010, 8, 12, 20, 6, 31)
+        time_elements_object.CopyFromDateTimeString("2020-01-01 12:00:00+02:00")
+        self.assertEqual(time_elements_object.time_zone_offset, 120)
         time_elements_object.CopyFromStringTuple(
             time_elements_tuple=("2010", "8", "12", "20", "6", "31")
         )
@@ -1030,6 +1110,7 @@ class TimeElementsTest(unittest.TestCase):
         self.assertEqual(
             time_elements_object._time_elements_tuple, expected_time_elements_tuple
         )
+        self.assertIsNone(time_elements_object.time_zone_offset)
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringTuple(
@@ -1168,6 +1249,16 @@ class TimeElementsTest(unittest.TestCase):
         date_tuple = time_elements_object.GetDate()
         self.assertEqual(date_tuple, (None, None, None))
 
+        # Delta dates after February in non-leap years must not shift by a day.
+        delta_march = time_elements.TimeElements(
+            is_delta=True, time_elements_tuple=(2010, 3, 1, 0, 0, 0)
+        )
+        self.assertEqual(delta_march.GetDate(), (2010, 3, 1))
+        delta_dec = time_elements.TimeElements(
+            is_delta=True, time_elements_tuple=(2010, 12, 31, 0, 0, 0)
+        )
+        self.assertEqual(delta_dec.GetDate(), (2010, 12, 31))
+
     def testGetDateWithTimeOfDay(self):
         """Tests the GetDateWithTimeOfDay function."""
         time_elements_object = time_elements.TimeElements(
@@ -1286,6 +1377,46 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
                 precision=definitions.PRECISION_10_MILLISECONDS,
                 time_elements_tuple=(2010, 8, 12, 20, 6, 31),
             )
+
+        for invalid_fraction in (
+            float("nan"),
+            float("inf"),
+            decimal.Decimal("NaN"),
+            decimal.Decimal("sNaN"),
+        ):
+            with self.assertRaises(ValueError):
+                time_elements.TimeElementsWithFractionOfSecond(
+                    fraction_of_second=invalid_fraction,
+                    precision=definitions.PRECISION_10_MILLISECONDS,
+                    time_elements_tuple=(2010, 8, 12, 20, 6, 31),
+                )
+
+        # Updating fraction_of_second invalidates cached normalized timestamp
+        # and CopyToSerializableDict preserves fraction_of_second.
+        time_elements_object = time_elements.TimeElementsWithFractionOfSecond(
+            fraction_of_second=decimal.Decimal("0.5"),
+            precision=definitions.PRECISION_1_MILLISECOND,
+            time_elements_tuple=(2020, 1, 1, 0, 0, 0),
+        )
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1577836800.5"),
+        )
+        time_elements_object.fraction_of_second = decimal.Decimal("0.9")
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1577836800.9"),
+        )
+        serializable_dict = time_elements_object.CopyToSerializableDict()
+        self.assertEqual(
+            serializable_dict["fraction_of_second"], decimal.Decimal("0.9")
+        )
+
+        for invalid_string in ("NaN", "sNaN", "Infinity"):
+            with self.assertRaises(ValueError):
+                time_elements_object.CopyFromStringTuple(
+                    ("2020", "1", "1", "0", "0", "0", invalid_string)
+                )
 
     def testGetNormalizedTimestamp(self):
         """Tests the _GetNormalizedTimestamp function."""
@@ -1437,6 +1568,17 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
             time_elements_object.CopyFromStringTuple(
                 time_elements_tuple=("2010", "8", "12", "20", "6", "31", "96")
             )
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringTuple(
+                time_elements_tuple=("2020", "1", "1", "0", "0", "0", "bad")
+            )
+        self.assertEqual(
+            time_elements_object._time_elements_tuple, (2010, 8, 12, 20, 6, 31)
+        )
+        self.assertEqual(
+            time_elements_object.fraction_of_second, decimal.Decimal("0.4671")
+        )
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -1611,7 +1753,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
         self.assertEqual(time_elements_object.milliseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31")
@@ -1620,7 +1762,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.milliseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
@@ -1629,7 +1771,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.milliseconds, 546)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
@@ -1656,7 +1798,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, -11644387200)
         self.assertEqual(time_elements_object.milliseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
     def testCopyFromStringISO8601(self):
         """Tests the CopyFromStringISO8601 function."""
@@ -1669,7 +1811,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
         self.assertEqual(time_elements_object.milliseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31")
@@ -1678,7 +1820,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.milliseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31+00:00")
@@ -1696,7 +1838,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.milliseconds, 500)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31.546875")
@@ -1705,7 +1847,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.milliseconds, 546)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31,546875")
@@ -1714,7 +1856,7 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.milliseconds, 546)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31.546875-01:00")
@@ -1742,6 +1884,12 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         self.assertEqual(time_elements_object._number_of_seconds, 1330980000)
         self.assertEqual(time_elements_object.milliseconds, 0)
         self.assertEqual(time_elements_object._time_zone_offset, 0)
+
+        time_elements_object.CopyFromStringISO8601("2010-08-12T20:06+05:30")
+        self.assertEqual(
+            time_elements_object.CopyToDateTimeStringISO8601(),
+            "2010-08-12T20:06:00.000+05:30",
+        )
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
@@ -1854,6 +2002,15 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         serializable_dict = time_elements_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)
 
+        time_elements_object = time_elements.TimeElementsInMilliseconds()
+        expected_serializable_dict = {
+            "__class_name__": "TimeElementsInMilliseconds",
+            "__type__": "DateTimeValues",
+            "time_elements_tuple": None,
+        }
+        serializable_dict = time_elements_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict, expected_serializable_dict)
+
     def testGetDate(self):
         """Tests the GetDate function."""
         time_elements_object = time_elements.TimeElementsInMilliseconds(
@@ -1900,9 +2057,11 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         time_elements_object = time_elements.TimeElementsInMilliseconds(
             is_delta=True, time_elements_tuple=(1, 0, 0, 20, 6, 31, 429)
         )
+        time_elements_object.is_local_time = True
         new_time_elements_object = time_elements_object.NewFromDeltaAndDate(2009, 1, 12)
         self.assertIsNotNone(new_time_elements_object)
         self.assertFalse(new_time_elements_object.is_delta)
+        self.assertTrue(new_time_elements_object.is_local_time)
         self.assertEqual(new_time_elements_object.year, 2010)
         self.assertEqual(new_time_elements_object.month, 1)
         self.assertEqual(new_time_elements_object.day_of_month, 12)
@@ -2044,7 +2203,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
         self.assertEqual(time_elements_object.microseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31")
@@ -2053,7 +2212,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.microseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
@@ -2062,7 +2221,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.microseconds, 546875)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
@@ -2089,7 +2248,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, -11644387200)
         self.assertEqual(time_elements_object.microseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
     def testCopyFromStringISO8601(self):
         """Tests the CopyFromStringISO8601 function."""
@@ -2102,7 +2261,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
         self.assertEqual(time_elements_object.microseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31")
@@ -2111,7 +2270,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.microseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31+00:00")
@@ -2129,7 +2288,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.microseconds, 500000)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31.546875")
@@ -2138,7 +2297,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.microseconds, 546875)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31,546875")
@@ -2147,7 +2306,7 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.microseconds, 546875)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31.546875-01:00")
@@ -2175,6 +2334,12 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         self.assertEqual(time_elements_object._number_of_seconds, 1330980000)
         self.assertEqual(time_elements_object.microseconds, 0)
         self.assertEqual(time_elements_object._time_zone_offset, 0)
+
+        time_elements_object.CopyFromStringISO8601("2010-08-12T20:06+05:30")
+        self.assertEqual(
+            time_elements_object.CopyToDateTimeStringISO8601(),
+            "2010-08-12T20:06:00.000000+05:30",
+        )
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
@@ -2479,7 +2644,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
         self.assertEqual(time_elements_object.nanoseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31")
@@ -2488,7 +2653,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.nanoseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875218")
@@ -2497,7 +2662,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.nanoseconds, 546875218)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromDateTimeString(
@@ -2528,7 +2693,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, -11644387200)
         self.assertEqual(time_elements_object.nanoseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
     def testCopyFromStringISO8601(self):
         """Tests the CopyFromStringISO8601 function."""
@@ -2541,7 +2706,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281571200)
         self.assertEqual(time_elements_object.nanoseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31")
@@ -2550,7 +2715,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.nanoseconds, 0)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31+00:00")
@@ -2568,7 +2733,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.nanoseconds, 500000000)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31.546875218")
@@ -2577,7 +2742,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.nanoseconds, 546875218)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601("2010-08-12T21:06:31,546875218")
@@ -2586,7 +2751,7 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 1281647191)
         self.assertEqual(time_elements_object.nanoseconds, 546875218)
-        self.assertEqual(time_elements_object._time_zone_offset, None)
+        self.assertIsNone(time_elements_object._time_zone_offset)
 
         expected_time_elements_tuple = (2010, 8, 12, 21, 6, 31)
         time_elements_object.CopyFromStringISO8601(
@@ -2618,6 +2783,12 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         self.assertEqual(time_elements_object._number_of_seconds, 1330980000)
         self.assertEqual(time_elements_object.nanoseconds, 0)
         self.assertEqual(time_elements_object._time_zone_offset, 0)
+
+        time_elements_object.CopyFromStringISO8601("2010-08-12T20:06+05:30")
+        self.assertEqual(
+            time_elements_object.CopyToDateTimeStringISO8601(),
+            "2010-08-12T20:06:00.000000000+05:30",
+        )
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
@@ -2742,6 +2913,18 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
 
         date_tuple = time_elements_object.GetDate()
         self.assertEqual(date_tuple, (None, None, None))
+        self.assertIsNone(time_elements_object.nanoseconds)
+        self.assertIsNone(time_elements.TimeElementsInMilliseconds().milliseconds)
+        self.assertIsNone(time_elements.TimeElementsInMicroseconds().microseconds)
+
+        time_elements_object.CopyFromStringISO8601("2020-01-01T12:00:00." + "9" * 29)
+        self.assertEqual(time_elements_object.nanoseconds, 999999999)
+
+        ms_object = time_elements.TimeElementsInMilliseconds()
+        ms_object.CopyFromStringTuple(
+            ("2021", "01", "01", "12", "00", "00", "123", "extra")
+        )
+        self.assertEqual(ms_object.milliseconds, 123)
 
     def testGetDateWithTimeOfDay(self):
         """Tests the GetDateWithTimeOfDay function."""

@@ -11,7 +11,7 @@ from dfdatetime import interface
 class EmptyDateTimeValues(interface.DateTimeValues):
     """Empty date time values for testing."""
 
-    # pylint: disable=abstract-method,redundant-returns-doc
+    # pylint: disable=redundant-returns-doc
 
     def _GetNormalizedTimestamp(self):
         """Retrieves the normalized timestamp.
@@ -21,11 +21,32 @@ class EmptyDateTimeValues(interface.DateTimeValues):
         """
         return None
 
+    def CopyFromDateTimeString(self, time_string):
+        """Copies a date time value from a date and time string.
 
-class TestDateTimeValues(interface.DateTimeValues):
+        Args:
+          time_string (str): date and time string.
+        """
+
+    def CopyToDateTimeString(self):
+        """Copies the date time value to a date and time string.
+
+        Returns:
+          str: date and time string, which is None for testing purposes.
+        """
+        return None
+
+    def CopyToSerializableDict(self):
+        """Copies the date time value to a serializable dictionary.
+
+        Returns:
+          dict[str, object]: serializable dictionary.
+        """
+        return self._CreateSerializableDict()
+
+
+class TestDateTimeValues(EmptyDateTimeValues):
     """Date time values for testing."""
-
-    # pylint: disable=abstract-method
 
     def _GetNormalizedTimestamp(self):
         """Retrieves the normalized timestamp.
@@ -52,19 +73,20 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testIsDelta(self):
         """Tests the is_delta property."""
-        date_time_values = interface.DateTimeValues(is_delta=True)
+        date_time_values = EmptyDateTimeValues(is_delta=True)
         self.assertTrue(date_time_values.is_delta)
 
     def testPrecision(self):
         """Tests the precision property."""
-        date_time_values = interface.DateTimeValues(
+        date_time_values = EmptyDateTimeValues(
             precision=definitions.PRECISION_1_MILLISECOND
         )
         self.assertEqual(date_time_values.precision, "1ms")
+        self.assertEqual(definitions.PRECISION_10_NANOSECONDS, "10ns")
 
     def testTimeZoneOffset(self):
         """Tests the time_zone_offset property."""
-        date_time_values = interface.DateTimeValues(time_zone_offset=60)
+        date_time_values = EmptyDateTimeValues(time_zone_offset=60)
         self.assertEqual(date_time_values.time_zone_offset, 60)
 
     def testComparison(self):
@@ -131,7 +153,7 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testCopyDateFromString(self):
         """Tests the _CopyDateFromString function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         expected_date_tuple = (2010, 1, 1)
         date_tuple = date_time_values._CopyDateFromString("2010-01-01")
@@ -164,6 +186,12 @@ class DateTimeValuesTest(unittest.TestCase):
             date_time_values._CopyDateFromString("195a-01-02")
 
         with self.assertRaises(ValueError):
+            date_time_values._CopyDateFromString("-001-01-01")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyDateFromString("2010-+8-12")
+
+        with self.assertRaises(ValueError):
             date_time_values._CopyDateFromString("10000-01-02")
 
         with self.assertRaises(ValueError):
@@ -192,7 +220,7 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testCopyDateTimeFromString(self):
         """Tests the _CopyDateTimeFromString function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         expected_date_dict = {"year": 2010, "month": 8, "day_of_month": 12}
         date_dict = date_time_values._CopyDateTimeFromString("2010-08-12")
@@ -290,7 +318,7 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testCopyTimeFromString(self):
         """Tests the _CopyTimeFromString function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         expected_time_tuple = (8, 4, 32, None, None)
         time_tuple = date_time_values._CopyTimeFromString("08:04:32")
@@ -377,9 +405,30 @@ class DateTimeValuesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             date_time_values._CopyTimeFromString("12:00:00+01:60")
 
+        with self.assertRaises(ValueError):
+            date_time_values._CopyTimeFromString("20:06:31 EST")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyTimeFromString("20:06:31Z")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyTimeFromString("20:06:31garbage+01:00")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyTimeFromString("20:06:31+")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyTimeFromString("12:00:00.1_2")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyTimeFromString("12:00:00. 12")
+
+        with self.assertRaises(ValueError):
+            date_time_values._CopyTimeFromString("20:06:31++1:00")
+
     def testGetDateValues(self):
         """Tests the _GetDateValues function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         year, month, day_of_month = date_time_values._GetDateValues(0, 2000, 1, 1)
         self.assertEqual(year, 2000)
@@ -518,10 +567,18 @@ class DateTimeValuesTest(unittest.TestCase):
         self.assertEqual(month, 12)
         self.assertEqual(day_of_month, 31)
 
+        # Very large positive day offsets fold in O(1) via 400-year cycles.
+        year, month, day_of_month = date_time_values._GetDateValues(
+            146097 * 10**9, 1970, 1, 1
+        )
+        self.assertEqual(year, 1970 + 400 * 10**9)
+        self.assertEqual(month, 1)
+        self.assertEqual(day_of_month, 1)
+
     def testGetDateValuesWithEpoch(self):
         """Tests the _GetDateValuesWithEpoch function."""
         date_time_epoch = interface.DateTimeEpoch(2000, 1, 1)
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         year, month, day_of_month = date_time_values._GetDateValuesWithEpoch(
             0, date_time_epoch
@@ -533,43 +590,9 @@ class DateTimeValuesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             date_time_values._GetDateValuesWithEpoch(-1000000000, date_time_epoch)
 
-    def testGetDayOfYear(self):
-        """Tests the _GetDayOfYear function."""
-        date_time_values = interface.DateTimeValues()
-
-        day_of_year = date_time_values._GetDayOfYear(1999, 1, 1)
-        self.assertEqual(day_of_year, 1)
-
-        day_of_year = date_time_values._GetDayOfYear(1999, 4, 21)
-        self.assertEqual(day_of_year, 111)
-
-        day_of_year = date_time_values._GetDayOfYear(1999, 12, 31)
-        self.assertEqual(day_of_year, 365)
-
-        day_of_year = date_time_values._GetDayOfYear(2000, 1, 1)
-        self.assertEqual(day_of_year, 1)
-
-        day_of_year = date_time_values._GetDayOfYear(2000, 4, 21)
-        self.assertEqual(day_of_year, 112)
-
-        day_of_year = date_time_values._GetDayOfYear(2000, 12, 31)
-        self.assertEqual(day_of_year, 366)
-
-        with self.assertRaises(ValueError):
-            date_time_values._GetDayOfYear(1999, 0, 1)
-
-        with self.assertRaises(ValueError):
-            date_time_values._GetDayOfYear(1999, 13, 1)
-
-        with self.assertRaises(ValueError):
-            date_time_values._GetDayOfYear(1999, 1, 0)
-
-        with self.assertRaises(ValueError):
-            date_time_values._GetDayOfYear(1999, 1, 32)
-
     def testGetDaysPerMonth(self):
         """Tests the _GetDaysPerMonth function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         expected_days_per_month = list(definitions.DAYS_PER_MONTH)
 
@@ -595,7 +618,7 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testGetNumberOfDaysInCentury(self):
         """Tests the _GetNumberOfDaysInCentury function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         self.assertEqual(date_time_values._GetNumberOfDaysInCentury(1700), 36524)
         self.assertEqual(date_time_values._GetNumberOfDaysInCentury(2000), 36525)
@@ -607,7 +630,7 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testGetNumberOfDaysInYear(self):
         """Tests the _GetNumberOfDaysInYear function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         self.assertEqual(date_time_values._GetNumberOfDaysInYear(1999), 365)
         self.assertEqual(date_time_values._GetNumberOfDaysInYear(2000), 366)
@@ -617,7 +640,7 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testGetNumberOfSecondsFromElements(self):
         """Tests the _GetNumberOfSecondsFromElements function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         number_of_seconds = date_time_values._GetNumberOfSecondsFromElements(
             1970, 1, 1, 0, 1, 0
@@ -677,12 +700,17 @@ class DateTimeValuesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             date_time_values._GetNumberOfSecondsFromElements(2013, 2, 29, 1, 4, 25)
 
+        number_of_seconds = date_time_values._GetNumberOfSecondsFromElements(
+            10000, 1, 1, 0, 0, 0
+        )
+        self.assertEqual(number_of_seconds, 253402300800)
+
         with self.assertRaises(ValueError):
-            date_time_values._GetNumberOfSecondsFromElements(10000, 8, 12, 21, 6, 31)
+            date_time_values._GetNumberOfSecondsFromElements(None, 8, 12, 21, 6, 31)
 
     def testGetTimeValues(self):
         """Tests the _GetTimeValues function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         days, hours, minutes, seconds = date_time_values._GetTimeValues(10)
         self.assertEqual(days, 0)
@@ -742,7 +770,7 @@ class DateTimeValuesTest(unittest.TestCase):
 
     def testIsLeapYear(self):
         """Tests the _IsLeapYear function."""
-        date_time_values = interface.DateTimeValues()
+        date_time_values = EmptyDateTimeValues()
 
         self.assertFalse(date_time_values._IsLeapYear(1999))
         self.assertTrue(date_time_values._IsLeapYear(2000))

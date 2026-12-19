@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dfdatetime"
-version = "20261205"
+version = "20261219"
 description = "Digital Forensics date and time (dfDateTime)"
 maintainers = [
     { name = "Log2Timeline maintainers", email = "log2timeline-maintainers@googlegroups.com" },
@@ -30,7 +30,7 @@ include = "\\.pyi?$"
 
 [tool.docformatter]
 black = true
-non-cap = ["bytes:", "dfDateTime", "float:", "int:", "str:"]
+non-cap = ["bool:", "bytes:", "decimal.Decimal:", "dfDateTime", "float:", "int:", "str:"]
 non-strict = true
 
 [tool.l2tdevtools]

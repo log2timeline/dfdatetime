@@ -24,6 +24,8 @@ class Systemtime(interface.DateTimeValues):
     }
     """
 
+    _DEFAULT_PRECISION = definitions.PRECISION_1_MILLISECOND
+
     def __init__(self, precision=None, system_time_tuple=None, time_zone_offset=None):
         """Initializes a SYSTEMTIME structure.
 
@@ -41,7 +43,7 @@ class Systemtime(interface.DateTimeValues):
           ValueError: if the system time is invalid.
         """
         super().__init__(
-            precision=precision or definitions.PRECISION_1_MILLISECOND,
+            precision=precision,
             time_zone_offset=time_zone_offset,
         )
         self._day_of_month = None
@@ -106,42 +108,42 @@ class Systemtime(interface.DateTimeValues):
 
     @property
     def day_of_month(self):
-        """day_of_month (int): day of month, 1 through 31."""
+        """int: day of month, 1 through 31."""
         return self._day_of_month
 
     @property
     def day_of_week(self):
-        """day_of_week (int): day of week, 0 through 6."""
+        """int: day of week, 0 through 6."""
         return self._day_of_week
 
     @property
     def hours(self):
-        """Hours (int): hours, 0 through 23."""
+        """int: hours, 0 through 23."""
         return self._hours
 
     @property
     def milliseconds(self):
-        """Milliseconds (int): milliseconds, 0 through 999."""
+        """int: milliseconds, 0 through 999."""
         return self._milliseconds
 
     @property
     def minutes(self):
-        """Minutes (int): minutes, 0 through 59."""
+        """int: minutes, 0 through 59."""
         return self._minutes
 
     @property
     def month(self):
-        """Month (int): month of year, 1 through 12."""
+        """int: month of year, 1 through 12."""
         return self._month
 
     @property
     def seconds(self):
-        """Seconds (int): seconds, 0 through 59."""
+        """int: seconds, 0 through 59."""
         return self._seconds
 
     @property
     def year(self):
-        """Year (int): year, 1601 through 30827."""
+        """int: year, 1601 through 30827."""
         return self._year
 
     def _GetNormalizedTimestamp(self):
@@ -206,8 +208,9 @@ class Systemtime(interface.DateTimeValues):
         self._year = year
         self._month = month
         self._day_of_month = day_of_month
-        # TODO: calculate day of week on demand.
-        self._day_of_week = None
+        self._day_of_week = (
+            (self._number_of_seconds // definitions.SECONDS_PER_DAY) + 4
+        ) % 7
         self._hours = hours
         self._minutes = minutes
         self._seconds = seconds
@@ -237,16 +240,19 @@ class Systemtime(interface.DateTimeValues):
         """
         serializable_dict = self._CreateSerializableDict()
 
-        serializable_dict["system_time_tuple"] = (
-            self._year,
-            self._month,
-            self._day_of_week,
-            self._day_of_month,
-            self._hours,
-            self._minutes,
-            self._seconds,
-            self._milliseconds,
-        )
+        if self._number_of_seconds is None:
+            serializable_dict["system_time_tuple"] = None
+        else:
+            serializable_dict["system_time_tuple"] = (
+                self._year,
+                self._month,
+                self._day_of_week,
+                self._day_of_month,
+                self._hours,
+                self._minutes,
+                self._seconds,
+                self._milliseconds,
+            )
         return serializable_dict
 
 

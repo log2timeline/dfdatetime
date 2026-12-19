@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import filetime
 
 
-class FiletimeEpochTest(unittest.TestCase):
-    """Tests for the FILETIME epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        filetime_epoch = filetime.FiletimeEpoch()
-        self.assertIsNotNone(filetime_epoch)
-
-
 class FiletimeTest(unittest.TestCase):
     """Tests for the FILETIME timestamp."""
 
@@ -74,15 +65,15 @@ class FiletimeTest(unittest.TestCase):
 
         filetime_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(filetime_object._timestamp, 0x1CB39B14E8C4000)
-        self.assertEqual(filetime_object._time_zone_offset, None)
+        self.assertIsNone(filetime_object._time_zone_offset)
 
         filetime_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(filetime_object._timestamp, 0x1CB3A623CB6A580)
-        self.assertEqual(filetime_object._time_zone_offset, None)
+        self.assertIsNone(filetime_object._time_zone_offset)
 
         filetime_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(filetime_object._timestamp, 0x01CB3A623D0A17CE)
-        self.assertEqual(filetime_object._time_zone_offset, None)
+        self.assertIsNone(filetime_object._time_zone_offset)
 
         filetime_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
         self.assertEqual(filetime_object._timestamp, 0x01CB3A623D0A17CE)
@@ -94,7 +85,7 @@ class FiletimeTest(unittest.TestCase):
 
         filetime_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(filetime_object._timestamp, 86400 * 10000000)
-        self.assertEqual(filetime_object._time_zone_offset, None)
+        self.assertIsNone(filetime_object._time_zone_offset)
 
         with self.assertRaises(ValueError):
             filetime_object.CopyFromDateTimeString("1500-01-02 00:00:00")

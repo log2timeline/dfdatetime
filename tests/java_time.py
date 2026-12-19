@@ -51,15 +51,15 @@ class JavaTimeTest(unittest.TestCase):
 
         java_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(java_time_object._timestamp, 1281571200000)
-        self.assertEqual(java_time_object._time_zone_offset, None)
+        self.assertIsNone(java_time_object._time_zone_offset)
 
         java_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(java_time_object._timestamp, 1281647191000)
-        self.assertEqual(java_time_object._time_zone_offset, None)
+        self.assertIsNone(java_time_object._time_zone_offset)
 
         java_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(java_time_object._timestamp, 1281647191546)
-        self.assertEqual(java_time_object._time_zone_offset, None)
+        self.assertIsNone(java_time_object._time_zone_offset)
 
         java_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
         self.assertEqual(java_time_object._timestamp, 1281647191546)
@@ -71,7 +71,7 @@ class JavaTimeTest(unittest.TestCase):
 
         java_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(java_time_object._timestamp, -11644387200000)
-        self.assertEqual(java_time_object._time_zone_offset, None)
+        self.assertIsNone(java_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -84,6 +84,14 @@ class JavaTimeTest(unittest.TestCase):
 
         date_time_string = java_time_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
+
+        java_time_object = java_time.JavaTime(timestamp=-(1 << 63))
+        self.assertIsNone(java_time_object.CopyToDateTimeString())
+
+        java_time_object = java_time.JavaTime(timestamp=(1 << 63) - 1)
+        self.assertEqual(
+            java_time_object.CopyToDateTimeString(), "292278994-08-17 07:12:55.807"
+        )
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""

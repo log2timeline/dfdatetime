@@ -1,6 +1,7 @@
 """Date and time precision helpers."""
 
 import decimal
+import math
 
 from dfdatetime import definitions
 
@@ -14,7 +15,9 @@ class DateTimePrecisionHelper:
     between different precisions.
     """
 
-    # pylint: disable=missing-raises-doc,redundant-returns-doc
+    _FRACTION_DIGITS = None
+    _NANOSECONDS_PER_UNIT = None
+    _UNITS_PER_SECOND = None
 
     @classmethod
     def CopyNanosecondsToFractionOfSecond(cls, nanoseconds):
@@ -26,8 +29,21 @@ class DateTimePrecisionHelper:
         Returns:
           decimal.Decimal: fraction of second, which must be a value between 0.0 and
               1.0.
+
+        Raises:
+          NotImplementedError: if the precision helper is not configured.
+          ValueError: if the number of nanoseconds is out of bounds.
         """
-        raise NotImplementedError()
+        if cls._NANOSECONDS_PER_UNIT is None or cls._UNITS_PER_SECOND is None:
+            raise NotImplementedError()
+
+        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
+            raise ValueError(
+                f"Number of nanoseconds value: {nanoseconds:d} out of bounds."
+            )
+
+        units, _ = divmod(nanoseconds, cls._NANOSECONDS_PER_UNIT)
+        return decimal.Decimal(units) / cls._UNITS_PER_SECOND
 
     @classmethod
     def CopyToDateTimeString(cls, time_elements_tuple, fraction_of_second):
@@ -43,365 +59,138 @@ class DateTimePrecisionHelper:
         Returns:
           str: date and time value formatted as: YYYY-MM-DD hh:mm:ss with fraction
               of second part that corresponds to the precision.
+
+        Raises:
+          NotImplementedError: if the precision helper is not configured.
+          ValueError: if the fraction of second is out of bounds.
         """
-        raise NotImplementedError()
+        if cls._FRACTION_DIGITS is None or cls._UNITS_PER_SECOND is None:
+            raise NotImplementedError()
+
+        try:
+            is_valid = (
+                math.isfinite(fraction_of_second) and 0.0 <= fraction_of_second < 1.0
+            )
+        except (decimal.InvalidOperation, TypeError, ValueError):
+            is_valid = False
+
+        if not is_valid:
+            raise ValueError(
+                f"Fraction of second value: {fraction_of_second!s} out of bounds."
+            )
+
+        year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
+        date_time_string = (
+            f"{year:04d}-{month:02d}-{day_of_month:02d} "
+            f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+        )
+        if cls._FRACTION_DIGITS:
+            fraction_units = int(fraction_of_second * cls._UNITS_PER_SECOND)
+            date_time_string = (
+                f"{date_time_string:s}.{fraction_units:0{cls._FRACTION_DIGITS:d}d}"
+            )
+
+        return date_time_string
 
 
 class SecondsPrecisionHelper(DateTimePrecisionHelper):
     """Seconds precision helper."""
 
-    @classmethod
-    def CopyNanosecondsToFractionOfSecond(cls, nanoseconds):
-        """Copies the number of nanoseconds to a fraction of second value.
+    _FRACTION_DIGITS = 0
+    _NANOSECONDS_PER_UNIT = definitions.NANOSECONDS_PER_SECOND
+    _UNITS_PER_SECOND = 1
 
-        Args:
-          nanoseconds (int): number of nanoseconds.
 
-        Returns:
-          decimal.Decimal: fraction of second, which must be a value between 0.0 and
-              1.0. For the seconds precision helper this will always be 0.0.
+class DecisecondsPrecisionHelper(DateTimePrecisionHelper):
+    """Deciseconds (100 ms) precision helper."""
 
-        Raises:
-          ValueError: if the number of nanoseconds is out of bounds.
-        """
-        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
-            raise ValueError(
-                f"Number of nanoseconds value: {nanoseconds:d} out of bounds."
-            )
-
-        return decimal.Decimal(0.0)
-
-    @classmethod
-    def CopyToDateTimeString(cls, time_elements_tuple, fraction_of_second):
-        """Copies the time elements and fraction of second to a string.
-
-        Args:
-          time_elements_tuple (tuple[int, int, int, int, int, int]):
-              time elements, contains year, month, day of month, hours, minutes and
-              seconds.
-          fraction_of_second (decimal.Decimal): fraction of second, which must be a
-              value between 0.0 and 1.0.
-
-        Returns:
-          str: date and time value formatted as:
-              YYYY-MM-DD hh:mm:ss
-
-        Raises:
-          ValueError: if the fraction of second is out of bounds.
-        """
-        if fraction_of_second < 0.0 or fraction_of_second >= 1.0:
-            raise ValueError(
-                f"Fraction of second value: {fraction_of_second:f} out of bounds."
-            )
-
-        year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
-
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-        )
+    _FRACTION_DIGITS = 1
+    _NANOSECONDS_PER_UNIT = definitions.NANOSECONDS_PER_DECISECOND
+    _UNITS_PER_SECOND = definitions.DECISECONDS_PER_SECOND
 
 
 class CentisecondsPrecisionHelper(DateTimePrecisionHelper):
     """Centiseconds (10 ms) precision helper."""
 
-    @classmethod
-    def CopyNanosecondsToFractionOfSecond(cls, nanoseconds):
-        """Copies the number of nanoseconds to a fraction of second value.
-
-        Args:
-          nanoseconds (int): number of nanoseconds.
-
-        Returns:
-          decimal.Decimal: fraction of second, which must be a value between 0.0 and
-              1.0.
-
-        Raises:
-          ValueError: if the number of nanoseconds is out of bounds.
-        """
-        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
-            raise ValueError(
-                f"Number of nanoseconds value: {nanoseconds:d} out of bounds."
-            )
-
-        centiseconds, _ = divmod(nanoseconds, definitions.NANOSECONDS_PER_CENTISECOND)
-        return decimal.Decimal(centiseconds) / definitions.CENTISECONDS_PER_SECOND
-
-    @classmethod
-    def CopyToDateTimeString(cls, time_elements_tuple, fraction_of_second):
-        """Copies the time elements and fraction of second to a string.
-
-        Args:
-          time_elements_tuple (tuple[int, int, int, int, int, int]):
-              time elements, contains year, month, day of month, hours, minutes and
-              seconds.
-          fraction_of_second (decimal.Decimal): fraction of second, which must be a
-              value between 0.0 and 1.0.
-
-        Returns:
-          str: date and time value formatted as:
-              YYYY-MM-DD hh:mm:ss.##
-
-        Raises:
-          ValueError: if the fraction of second is out of bounds.
-        """
-        if fraction_of_second < 0.0 or fraction_of_second >= 1.0:
-            raise ValueError(
-                f"Fraction of second value: {fraction_of_second:f} out of bounds."
-            )
-
-        year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
-        centiseconds = int(fraction_of_second * definitions.CENTISECONDS_PER_SECOND)
-
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{centiseconds:02d}"
-        )
+    _FRACTION_DIGITS = 2
+    _NANOSECONDS_PER_UNIT = definitions.NANOSECONDS_PER_CENTISECOND
+    _UNITS_PER_SECOND = definitions.CENTISECONDS_PER_SECOND
 
 
 class MillisecondsPrecisionHelper(DateTimePrecisionHelper):
     """Milliseconds precision helper."""
 
-    @classmethod
-    def CopyNanosecondsToFractionOfSecond(cls, nanoseconds):
-        """Copies the number of nanoseconds to a fraction of second value.
-
-        Args:
-          nanoseconds (int): number of nanoseconds.
-
-        Returns:
-          decimal.Decimal: fraction of second, which must be a value between 0.0 and
-              1.0.
-
-        Raises:
-          ValueError: if the number of nanoseconds is out of bounds.
-        """
-        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
-            raise ValueError(
-                f"Number of nanoseconds value: {nanoseconds:d} out of bounds."
-            )
-
-        milliseconds, _ = divmod(nanoseconds, definitions.NANOSECONDS_PER_MILLISECOND)
-        return decimal.Decimal(milliseconds) / definitions.MILLISECONDS_PER_SECOND
-
-    @classmethod
-    def CopyToDateTimeString(cls, time_elements_tuple, fraction_of_second):
-        """Copies the time elements and fraction of second to a string.
-
-        Args:
-          time_elements_tuple (tuple[int, int, int, int, int, int]):
-              time elements, contains year, month, day of month, hours, minutes and
-              seconds.
-          fraction_of_second (decimal.Decimal): fraction of second, which must be a
-              value between 0.0 and 1.0.
-
-        Returns:
-          str: date and time value formatted as:
-              YYYY-MM-DD hh:mm:ss.###
-
-        Raises:
-          ValueError: if the fraction of second is out of bounds.
-        """
-        if fraction_of_second < 0.0 or fraction_of_second >= 1.0:
-            raise ValueError(
-                f"Fraction of second value: {fraction_of_second:f} out of bounds."
-            )
-
-        year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
-        milliseconds = int(fraction_of_second * definitions.MILLISECONDS_PER_SECOND)
-
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{milliseconds:03d}"
-        )
+    _FRACTION_DIGITS = 3
+    _NANOSECONDS_PER_UNIT = definitions.NANOSECONDS_PER_MILLISECOND
+    _UNITS_PER_SECOND = definitions.MILLISECONDS_PER_SECOND
 
 
 class DecimillisecondsPrecisionHelper(DateTimePrecisionHelper):
     """Decimilliseconds (100 microseconds) precision helper."""
 
-    @classmethod
-    def CopyNanosecondsToFractionOfSecond(cls, nanoseconds):
-        """Copies the number of nanoseconds to a fraction of second value.
+    _FRACTION_DIGITS = 4
+    _NANOSECONDS_PER_UNIT = definitions.NANOSECONDS_PER_DECIMILLISECOND
+    _UNITS_PER_SECOND = definitions.DECIMILLISECONDS_PER_SECOND
 
-        Args:
-          nanoseconds (int): number of nanoseconds.
 
-        Returns:
-          decimal.Decimal: fraction of second, which must be a value between 0.0
-              and 1.0.
+class TenMicrosecondsPrecisionHelper(DateTimePrecisionHelper):
+    """Ten microseconds precision helper."""
 
-        Raises:
-          ValueError: if the number of nanoseconds is out of bounds.
-        """
-        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
-            raise ValueError(
-                f"Number of nanoseconds value: {nanoseconds:d} out of bounds."
-            )
-
-        decimiliseconds, _ = divmod(
-            nanoseconds, definitions.NANOSECONDS_PER_DECIMILISECOND
-        )
-        return (
-            decimal.Decimal(decimiliseconds) / definitions.DECIMICROSECONDS_PER_SECOND
-        )
-
-    @classmethod
-    def CopyToDateTimeString(cls, time_elements_tuple, fraction_of_second):
-        """Copies the time elements and fraction of second to a string.
-
-        Args:
-          time_elements_tuple (tuple[int, int, int, int, int, int]):
-              time elements, contains year, month, day of month, hours, minutes and
-              seconds.
-          fraction_of_second (decimal.Decimal): fraction of second, which must be a
-              value between 0.0 and 1.0.
-
-        Returns:
-          str: date and time value formatted as:
-              YYYY-MM-DD hh:mm:ss.####
-
-        Raises:
-          ValueError: if the fraction of second is out of bounds.
-        """
-        if fraction_of_second < 0.0 or fraction_of_second >= 1.0:
-            raise ValueError(
-                f"Fraction of second value: {fraction_of_second:f} out of bounds."
-            )
-
-        year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
-        decimicroseconds = int(
-            fraction_of_second * definitions.DECIMICROSECONDS_PER_SECOND
-        )
-
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{decimicroseconds:04d}"
-        )
+    _FRACTION_DIGITS = 5
+    _NANOSECONDS_PER_UNIT = 10000
+    _UNITS_PER_SECOND = 100000
 
 
 class MicrosecondsPrecisionHelper(DateTimePrecisionHelper):
     """Microseconds precision helper."""
 
-    @classmethod
-    def CopyNanosecondsToFractionOfSecond(cls, nanoseconds):
-        """Copies the number of nanoseconds to a fraction of second value.
+    _FRACTION_DIGITS = 6
+    _NANOSECONDS_PER_UNIT = definitions.NANOSECONDS_PER_MICROSECOND
+    _UNITS_PER_SECOND = definitions.MICROSECONDS_PER_SECOND
 
-        Args:
-          nanoseconds (int): number of nanoseconds.
 
-        Returns:
-          decimal.Decimal: fraction of second, which must be a value between 0.0 and
-              1.0.
+class HundredNanosecondsPrecisionHelper(DateTimePrecisionHelper):
+    """Hundred nanoseconds precision helper."""
 
-        Raises:
-          ValueError: if the number of nanoseconds is out of bounds.
-        """
-        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
-            raise ValueError(
-                f"Number of nanoseconds value: {nanoseconds:d} out of bounds."
-            )
+    _FRACTION_DIGITS = 7
+    _NANOSECONDS_PER_UNIT = 100
+    _UNITS_PER_SECOND = 10000000
 
-        microseconds, _ = divmod(nanoseconds, definitions.NANOSECONDS_PER_MICROSECOND)
-        return decimal.Decimal(microseconds) / definitions.MICROSECONDS_PER_SECOND
 
-    @classmethod
-    def CopyToDateTimeString(cls, time_elements_tuple, fraction_of_second):
-        """Copies the time elements and fraction of second to a string.
+class TenNanosecondsPrecisionHelper(DateTimePrecisionHelper):
+    """Ten nanoseconds precision helper."""
 
-        Args:
-          time_elements_tuple (tuple[int, int, int, int, int, int]):
-              time elements, contains year, month, day of month, hours, minutes and
-              seconds.
-          fraction_of_second (decimal.Decimal): fraction of second, which must be a
-              value between 0.0 and 1.0.
-
-        Returns:
-          str: date and time value formatted as:
-              YYYY-MM-DD hh:mm:ss.######
-
-        Raises:
-          ValueError: if the fraction of second is out of bounds.
-        """
-        if fraction_of_second < 0.0 or fraction_of_second >= 1.0:
-            raise ValueError(
-                f"Fraction of second value: {fraction_of_second:f} out of bounds."
-            )
-
-        year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
-        microseconds = int(fraction_of_second * definitions.MICROSECONDS_PER_SECOND)
-
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{microseconds:06d}"
-        )
+    _FRACTION_DIGITS = 8
+    _NANOSECONDS_PER_UNIT = 10
+    _UNITS_PER_SECOND = 100000000
 
 
 class NanosecondsPrecisionHelper(DateTimePrecisionHelper):
     """Nanoseconds precision helper."""
 
-    @classmethod
-    def CopyNanosecondsToFractionOfSecond(cls, nanoseconds):
-        """Copies the number of nanoseconds to a fraction of second value.
-
-        Args:
-          nanoseconds (int): number of nanoseconds.
-
-        Returns:
-          decimal.Decimal: fraction of second, which must be a value between 0.0 and
-              1.0.
-
-        Raises:
-          ValueError: if the number of nanoseconds is out of bounds.
-        """
-        if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
-            raise ValueError(
-                f"Number of nanoseconds value: {nanoseconds:d} out of bounds."
-            )
-
-        return decimal.Decimal(nanoseconds) / definitions.NANOSECONDS_PER_SECOND
-
-    @classmethod
-    def CopyToDateTimeString(cls, time_elements_tuple, fraction_of_second):
-        """Copies the time elements and fraction of second to a string.
-
-        Args:
-          time_elements_tuple (tuple[int, int, int, int, int, int]):
-              time elements, contains year, month, day of month, hours, minutes and
-              seconds.
-          fraction_of_second (decimal.Decimal): fraction of second, which must be a
-              value between 0.0 and 1.0.
-
-        Returns:
-          str: date and time value formatted as:
-              YYYY-MM-DD hh:mm:ss.######
-
-        Raises:
-          ValueError: if the fraction of second is out of bounds.
-        """
-        if fraction_of_second < 0.0 or fraction_of_second >= 1.0:
-            raise ValueError(
-                f"Fraction of second value: {fraction_of_second:f} out of bounds."
-            )
-
-        year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
-        nanoseconds = int(fraction_of_second * definitions.NANOSECONDS_PER_SECOND)
-
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{nanoseconds:09d}"
-        )
+    _FRACTION_DIGITS = 9
+    _NANOSECONDS_PER_UNIT = 1
+    _UNITS_PER_SECOND = definitions.NANOSECONDS_PER_SECOND
 
 
 class PrecisionHelperFactory:
     """Date time precision helper factory."""
 
     _PRECISION_CLASSES = {
-        definitions.PRECISION_10_MILLISECONDS: CentisecondsPrecisionHelper,
-        definitions.PRECISION_100_MICROSECONDS: DecimillisecondsPrecisionHelper,
-        definitions.PRECISION_1_MICROSECOND: MicrosecondsPrecisionHelper,
-        definitions.PRECISION_1_MILLISECOND: MillisecondsPrecisionHelper,
-        definitions.PRECISION_1_NANOSECOND: NanosecondsPrecisionHelper,
+        definitions.PRECISION_1_DAY: SecondsPrecisionHelper,
+        definitions.PRECISION_1_HOUR: SecondsPrecisionHelper,
+        definitions.PRECISION_1_MINUTE: SecondsPrecisionHelper,
+        definitions.PRECISION_2_SECONDS: SecondsPrecisionHelper,
         definitions.PRECISION_1_SECOND: SecondsPrecisionHelper,
+        definitions.PRECISION_100_MILLISECONDS: DecisecondsPrecisionHelper,
+        definitions.PRECISION_10_MILLISECONDS: CentisecondsPrecisionHelper,
+        definitions.PRECISION_1_MILLISECOND: MillisecondsPrecisionHelper,
+        definitions.PRECISION_100_MICROSECONDS: DecimillisecondsPrecisionHelper,
+        definitions.PRECISION_10_MICROSECONDS: TenMicrosecondsPrecisionHelper,
+        definitions.PRECISION_1_MICROSECOND: MicrosecondsPrecisionHelper,
+        definitions.PRECISION_100_NANOSECONDS: HundredNanosecondsPrecisionHelper,
+        definitions.PRECISION_10_NANOSECONDS: TenNanosecondsPrecisionHelper,
+        definitions.PRECISION_1_NANOSECOND: NanosecondsPrecisionHelper,
     }
 
     @classmethod

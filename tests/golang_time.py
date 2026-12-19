@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Tests for the Golang time.Time timestamp implementation."""
 
 import decimal
@@ -5,22 +6,6 @@ import struct
 import unittest
 
 from dfdatetime import golang_time
-
-
-class GolangEpochTest(unittest.TestCase):
-    """Test for the Golang time.Time epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        golang_epoch = golang_time.GolangTimeEpoch()
-        self.assertIsNotNone(golang_epoch)
-
-    def testEpochDate(self):
-        """Tests the Golang time.Time epoch properties."""
-        golang_epoch = golang_time.GolangTimeEpoch()
-        self.assertEqual(golang_epoch.year, 1)
-        self.assertEqual(golang_epoch.month, 1)
-        self.assertEqual(golang_epoch.day_of_month, 1)
 
 
 class GolangTest(unittest.TestCase):
@@ -132,6 +117,47 @@ class GolangTest(unittest.TestCase):
         golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
         self.assertIsNone(golang_time_object.CopyToDateTimeString())
 
+        golang_timestamp = struct.pack(">Bqih", 1, -3600, 0, 60)
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertEqual(
+            golang_time_object.CopyToDateTimeStringISO8601(),
+            "0001-01-01T00:00:00.000000000+01:00",
+        )
+
+        # CopyFromDateTimeString applies the 1970 cutoff to UTC, not local time.
+        golang_time_object = golang_time.GolangTime()
+        golang_time_object.CopyFromDateTimeString("1969-12-31 23:30:00-01:00")
+        self.assertEqual(
+            golang_time_object._GetNormalizedTimestamp(), decimal.Decimal("1800")
+        )
+        roundtrip_object = golang_time.GolangTime(
+            golang_timestamp=golang_time_object.CopyToSerializableDict()[
+                "golang_timestamp"
+            ]
+        )
+        self.assertEqual(
+            roundtrip_object._GetNormalizedTimestamp(), decimal.Decimal("1800")
+        )
+
+        golang_time_object = golang_time.GolangTime()
+        golang_time_object.CopyFromDateTimeString("1970-01-01 00:30:00+01:00")
+        self.assertIsNone(golang_time_object._GetNormalizedTimestamp())
+
+        # Version 2 sub-minute time zone offset seconds are honored, and ISO 8601
+        # formats the exact UTC instant rather than dropping the seconds offset.
+        golang_timestamp = struct.pack(">Bqihb", 2, 63772480949, 0, 60, 30)
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertEqual(
+            golang_time_object.CopyToDateTimeString(), "2021-11-14 11:02:59.000000000"
+        )
+        self.assertEqual(
+            golang_time_object.CopyToDateTimeStringISO8601(),
+            "2021-11-14T10:02:29.000000000+00:00",
+        )
+        self.assertEqual(
+            golang_time_object._GetNormalizedTimestamp(), decimal.Decimal("1636884149")
+        )
+
     def testTimeZoneOffsetOverride(self):
         """Tests changing the offset of a decoded timestamp."""
         golang_timestamp = bytes.fromhex("010000000ed922d5b52a627fec003c")
@@ -145,6 +171,16 @@ class GolangTest(unittest.TestCase):
         self.assertEqual(golang_time_object.CopyToPosixTimestamp(), 946725825)
         self.assertEqual(
             golang_time_object.CopyToDateTimeString(), "2000-01-01 12:23:45.000000000"
+        )
+
+        serializable_dict = golang_time_object.CopyToSerializableDict()
+        roundtrip_object = golang_time.GolangTime(
+            golang_timestamp=serializable_dict["golang_timestamp"]
+        )
+        self.assertEqual(roundtrip_object, golang_time_object)
+        self.assertEqual(
+            roundtrip_object.CopyToDateTimeStringISO8601(),
+            "2000-01-01T12:23:45.000000000+01:00",
         )
 
     def testGetNumberOfSeconds(self):
@@ -183,6 +219,20 @@ class GolangTest(unittest.TestCase):
             golang_timestamp = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
             golang_time_object._GetNumberOfSeconds(golang_timestamp)
 
+        # Out-of-bounds nanoseconds and version 2 offset seconds are rejected.
+        with self.assertRaises(ValueError):
+            golang_time_object._GetNumberOfSeconds(
+                struct.pack(">Bqih", 1, 63772480949, -1, 0)
+            )
+        with self.assertRaises(ValueError):
+            golang_time_object._GetNumberOfSeconds(
+                struct.pack(">Bqih", 1, 63772480949, 1000000000, 0)
+            )
+        with self.assertRaises(ValueError):
+            golang_time_object._GetNumberOfSeconds(
+                struct.pack(">Bqihb", 2, 63772480949, 0, 60, 60)
+            )
+
     def testCopyFromDateTimeString(self):
         """Tests the CopyFromDateTimeString function."""
         golang_time_object = golang_time.GolangTime()
@@ -190,27 +240,27 @@ class GolangTest(unittest.TestCase):
         golang_time_object.CopyFromDateTimeString("0001-01-01")
         self.assertEqual(golang_time_object._number_of_seconds, 0)
         self.assertEqual(golang_time_object._nanoseconds, 0)
-        self.assertEqual(golang_time_object._time_zone_offset, None)
+        self.assertIsNone(golang_time_object._time_zone_offset)
 
         golang_time_object.CopyFromDateTimeString("0001-01-01 00:01:00")
         self.assertEqual(golang_time_object._number_of_seconds, 60)
         self.assertEqual(golang_time_object._nanoseconds, 0)
-        self.assertEqual(golang_time_object._time_zone_offset, None)
+        self.assertIsNone(golang_time_object._time_zone_offset)
 
         golang_time_object.CopyFromDateTimeString("0001-01-01 00:00:00.000001")
         self.assertEqual(golang_time_object._number_of_seconds, 0)
         self.assertEqual(golang_time_object._nanoseconds, 1000)
-        self.assertEqual(golang_time_object._time_zone_offset, None)
+        self.assertIsNone(golang_time_object._time_zone_offset)
 
         golang_time_object.CopyFromDateTimeString("2000-01-01")
         self.assertEqual(golang_time_object._number_of_seconds, 63082281600)
         self.assertEqual(golang_time_object._nanoseconds, 0)
-        self.assertEqual(golang_time_object._time_zone_offset, None)
+        self.assertIsNone(golang_time_object._time_zone_offset)
 
         golang_time_object.CopyFromDateTimeString("2000-01-01 12:23:45.567890")
         self.assertEqual(golang_time_object._number_of_seconds, 63082326225)
         self.assertEqual(golang_time_object._nanoseconds, 567890000)
-        self.assertEqual(golang_time_object._time_zone_offset, None)
+        self.assertIsNone(golang_time_object._time_zone_offset)
 
         golang_time_object.CopyFromDateTimeString("2000-01-01 12:23:45.567890+01:00")
         self.assertEqual(golang_time_object._number_of_seconds, 63082326225)
@@ -221,9 +271,16 @@ class GolangTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             golang_time_object.CopyFromDateTimeString("0001:01-01 00:01:00")
 
-        # Test with negative year.
+        # Test with negative or year-0 date.
         with self.assertRaises(ValueError):
             golang_time_object.CopyFromDateTimeString("-001-01-01 00:01:00")
+
+        with self.assertRaises(ValueError):
+            golang_time_object.CopyFromDateTimeString("0000-06-15 12:00:00")
+
+        # -00:01 collides with the Go binary UTC sentinel (-1).
+        with self.assertRaises(ValueError):
+            golang_time_object.CopyFromDateTimeString("2020-01-01 00:00:00-00:01")
 
     def testCopyToDateTimeString(self):
         """Test the CopyToDateTimeString function."""

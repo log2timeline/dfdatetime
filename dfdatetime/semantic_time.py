@@ -28,11 +28,6 @@ class SemanticTime(interface.DateTimeValues):
         super().__init__()
         self._string = string
 
-    @property
-    def string(self):
-        """str: semantic representation of the time, such as: "Never"."""
-        return self._string
-
     def __eq__(self, other):
         """Determines if the date time values are equal to other.
 
@@ -45,7 +40,9 @@ class SemanticTime(interface.DateTimeValues):
         if not isinstance(other, SemanticTime):
             return False
 
-        return self._SORT_ORDER == other._SORT_ORDER  # pylint: disable=protected-access
+        return (
+            self._GetSortKey() == other._GetSortKey()
+        )  # pylint: disable=protected-access
 
     def __ge__(self, other):
         """Determines if the date time values are greater than or equal to other.
@@ -65,7 +62,9 @@ class SemanticTime(interface.DateTimeValues):
         if not isinstance(other, SemanticTime):
             return False
 
-        return self._SORT_ORDER >= other._SORT_ORDER  # pylint: disable=protected-access
+        return (
+            self._GetSortKey() >= other._GetSortKey()
+        )  # pylint: disable=protected-access
 
     def __gt__(self, other):
         """Determines if the date time values are greater than other.
@@ -85,7 +84,9 @@ class SemanticTime(interface.DateTimeValues):
         if not isinstance(other, SemanticTime):
             return False
 
-        return self._SORT_ORDER > other._SORT_ORDER  # pylint: disable=protected-access
+        return (
+            self._GetSortKey() > other._GetSortKey()
+        )  # pylint: disable=protected-access
 
     def __le__(self, other):
         """Determines if the date time values are greater than or equal to other.
@@ -105,7 +106,9 @@ class SemanticTime(interface.DateTimeValues):
         if not isinstance(other, SemanticTime):
             return True
 
-        return self._SORT_ORDER <= other._SORT_ORDER  # pylint: disable=protected-access
+        return (
+            self._GetSortKey() <= other._GetSortKey()
+        )  # pylint: disable=protected-access
 
     def __lt__(self, other):
         """Determines if the date time values are less than other.
@@ -125,7 +128,9 @@ class SemanticTime(interface.DateTimeValues):
         if not isinstance(other, SemanticTime):
             return True
 
-        return self._SORT_ORDER < other._SORT_ORDER  # pylint: disable=protected-access
+        return (
+            self._GetSortKey() < other._GetSortKey()
+        )  # pylint: disable=protected-access
 
     def __ne__(self, other):
         """Determines if the date time values are not equal to other.
@@ -139,7 +144,14 @@ class SemanticTime(interface.DateTimeValues):
         if not isinstance(other, SemanticTime):
             return True
 
-        return self._SORT_ORDER != other._SORT_ORDER  # pylint: disable=protected-access
+        return (
+            self._GetSortKey() != other._GetSortKey()
+        )  # pylint: disable=protected-access
+
+    @property
+    def string(self):
+        """str: semantic representation of the time, such as: "Never"."""
+        return self._string
 
     def _GetNormalizedTimestamp(self):
         """Retrieves the normalized timestamp.
@@ -151,6 +163,14 @@ class SemanticTime(interface.DateTimeValues):
               determined.
         """
         return None
+
+    def _GetSortKey(self):
+        """Retrieves the comparison key for semantic time values.
+
+        Returns:
+          tuple[int, bool, str]: sort order and string value.
+        """
+        return (self._SORT_ORDER, self._string is not None, self._string or "")
 
     def CopyFromDateTimeString(self, time_string):
         """Copies semantic time from a date and time string.
@@ -188,11 +208,9 @@ class SemanticTime(interface.DateTimeValues):
         Returns:
           dict[str, object]: serializable dictionary.
         """
-        return {
-            "__class_name__": type(self).__name__,
-            "__type__": "DateTimeValues",
-            "string": self._string,
-        }
+        serializable_dict = self._CreateSerializableDict()
+        serializable_dict["string"] = self._string
+        return serializable_dict
 
     def GetPlasoTimestamp(self):
         """Retrieves a timestamp that is compatible with plaso.

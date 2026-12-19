@@ -4,8 +4,10 @@ import decimal
 import time
 
 from dfdatetime import definitions
+from dfdatetime import factory
 from dfdatetime import interface
-from dfdatetime import posix_time
+
+_CURRENT_TIME = object()
 
 
 class FakeTime(interface.DateTimeValues):
@@ -18,9 +20,11 @@ class FakeTime(interface.DateTimeValues):
       is_local_time (bool): True if the date and time value is in local time.
     """
 
-    _EPOCH = posix_time.PosixTimeEpoch()
+    _DEFAULT_PRECISION = definitions.PRECISION_1_MICROSECOND
 
-    def __init__(self, precision=None, time_zone_offset=None):
+    _EPOCH = interface.DateTimeEpoch(1970, 1, 1)
+
+    def __init__(self, precision=None, time_zone_offset=None, timestamp=_CURRENT_TIME):
         """Initializes a fake timestamp.
 
         Args:
@@ -28,18 +32,23 @@ class FakeTime(interface.DateTimeValues):
               should be one of the PRECISION_VALUES in definitions.
           time_zone_offset (Optional[int]): time zone offset in number of minutes
               from UTC or None if not set.
+          timestamp (Optional[int]): POSIX timestamp in microseconds, None for an
+              unset timestamp, or omitted to use the current UTC clock.
         """
-        # Note that time.time() and divmod return floating point values.
-        timestamp, fraction_of_second = divmod(time.time(), 1)
-
         super().__init__(
-            precision=precision or definitions.PRECISION_1_MICROSECOND,
+            precision=precision,
             time_zone_offset=time_zone_offset,
         )
-        self._microseconds = int(
-            fraction_of_second * definitions.MICROSECONDS_PER_SECOND
-        )
-        self._number_of_seconds = int(timestamp)
+        if timestamp is _CURRENT_TIME:
+            timestamp = time.time_ns() // definitions.NANOSECONDS_PER_MICROSECOND
+
+        if timestamp is None:
+            self._number_of_seconds = None
+            self._microseconds = None
+        else:
+            self._number_of_seconds, self._microseconds = divmod(
+                timestamp, definitions.MICROSECONDS_PER_SECOND
+            )
 
     def _GetNormalizedTimestamp(self):
         """Retrieves the normalized timestamp.
@@ -53,7 +62,7 @@ class FakeTime(interface.DateTimeValues):
         if self._normalized_timestamp is None:
             if self._number_of_seconds is not None:
                 self._normalized_timestamp = (
-                    decimal.Decimal(self._microseconds)
+                    decimal.Decimal(self._microseconds or 0)
                     / definitions.MICROSECONDS_PER_SECOND
                 )
                 self._normalized_timestamp += decimal.Decimal(self._number_of_seconds)
@@ -108,16 +117,10 @@ class FakeTime(interface.DateTimeValues):
         if self._number_of_seconds is None:
             return None
 
-        number_of_days, hours, minutes, seconds = self._GetTimeValues(
-            self._number_of_seconds
-        )
-        year, month, day_of_month = self._GetDateValuesWithEpoch(
-            number_of_days, self._EPOCH
-        )
-        date_time_string = (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}"
-        )
+        date_time_string = self._FormatTimestamp(self._number_of_seconds, self._EPOCH)
+        if date_time_string is None:
+            return None
+
         if self._microseconds is not None:
             date_time_string = ".".join([date_time_string, f"{self._microseconds:06d}"])
 
@@ -129,11 +132,15 @@ class FakeTime(interface.DateTimeValues):
         Returns:
           dict[str, object]: serializable dictionary.
         """
-        normalized_timestamp = self._GetNormalizedTimestamp()
-
         serializable_dict = self._CreateSerializableDict()
 
-        serializable_dict["timestamp"] = int(
-            normalized_timestamp * definitions.MICROSECONDS_PER_SECOND
-        )
+        if self._number_of_seconds is None:
+            serializable_dict["timestamp"] = None
+        else:
+            serializable_dict["timestamp"] = (
+                self._number_of_seconds * definitions.MICROSECONDS_PER_SECOND
+            ) + (self._microseconds or 0)
         return serializable_dict
+
+
+factory.Factory.RegisterDateTimeValues(FakeTime)

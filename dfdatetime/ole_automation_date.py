@@ -8,12 +8,38 @@ from dfdatetime import factory
 from dfdatetime import interface
 
 
-class OLEAutomationDateEpoch(interface.DateTimeEpoch):
-    """OLE automation date epoch."""
+def GetNumberOfDaysFromTimestamp(timestamp):
+    """Retrieves the number of days since the epoch from an OLE/Delphi date.
 
-    def __init__(self):
-        """Initializes a OLE automation date epoch."""
-        super().__init__(1899, 12, 30)
+    Args:
+      timestamp (decimal.Decimal|float): OLE Automation or Delphi date.
+
+    Returns:
+      decimal.Decimal|float: number of days since the epoch, negative before the
+          epoch, where -1.25 becomes -0.75.
+    """
+    if timestamp >= 0:
+        return timestamp
+
+    number_of_days = math.ceil(timestamp)
+    return number_of_days - (timestamp - number_of_days)
+
+
+def GetTimestampFromNumberOfDays(number_of_days):
+    """Retrieves an OLE/Delphi date from the number of days since the epoch.
+
+    Args:
+      number_of_days (float): number of days since the epoch, negative before the
+          epoch.
+
+    Returns:
+      float: OLE Automation or Delphi date, where -0.75 becomes -1.25.
+    """
+    if number_of_days >= 0:
+        return number_of_days
+
+    whole_days = math.floor(number_of_days)
+    return whole_days - (number_of_days - whole_days)
 
 
 class OLEAutomationDate(interface.DateTimeValues):
@@ -33,7 +59,11 @@ class OLEAutomationDate(interface.DateTimeValues):
       is_local_time (bool): True if the date and time value is in local time.
     """
 
-    _EPOCH = OLEAutomationDateEpoch()
+    _DEFAULT_PRECISION = definitions.PRECISION_1_MICROSECOND
+
+    _EPOCH = interface.DateTimeEpoch(1899, 12, 30)
+    _MAX_YEAR = None
+    _MIN_YEAR = None
 
     # The difference between December 30, 1899 and January 1, 1970 in days.
     _OLE_AUTOMATION_DATE_TO_POSIX_BASE = 25569
@@ -49,7 +79,7 @@ class OLEAutomationDate(interface.DateTimeValues):
           timestamp (Optional[float]): OLE Automation date.
         """
         super().__init__(
-            precision=precision or definitions.PRECISION_1_MICROSECOND,
+            precision=precision,
             time_zone_offset=time_zone_offset,
         )
         self._timestamp = timestamp
@@ -58,40 +88,6 @@ class OLEAutomationDate(interface.DateTimeValues):
     def timestamp(self):
         """float: OLE Automation date timestamp or None if not set."""
         return self._timestamp
-
-    @staticmethod
-    def _GetNumberOfDaysFromTimestamp(timestamp):
-        """Retrieves the number of days since the epoch from an OLE Automation date.
-
-        Args:
-          timestamp (decimal.Decimal|float): OLE Automation date.
-
-        Returns:
-          decimal.Decimal|float: number of days since the epoch, negative before the
-              epoch, where -1.25 becomes -0.75.
-        """
-        if timestamp >= 0:
-            return timestamp
-
-        number_of_days = math.ceil(timestamp)
-        return number_of_days - (timestamp - number_of_days)
-
-    @staticmethod
-    def _GetTimestampFromNumberOfDays(number_of_days):
-        """Retrieves an OLE Automation date from the number of days since the epoch.
-
-        Args:
-          number_of_days (float): number of days since the epoch, negative before the
-              epoch.
-
-        Returns:
-          float: OLE Automation date, where -0.75 becomes -1.25.
-        """
-        if number_of_days >= 0:
-            return number_of_days
-
-        whole_days = math.floor(number_of_days)
-        return whole_days - (number_of_days - whole_days)
 
     def _GetNormalizedTimestamp(self):
         """Retrieves the normalized timestamp.
@@ -103,9 +99,9 @@ class OLEAutomationDate(interface.DateTimeValues):
               determined.
         """
         if self._normalized_timestamp is None:
-            if self._timestamp is not None:
+            if self._timestamp is not None and math.isfinite(self._timestamp):
                 self._normalized_timestamp = (
-                    self._GetNumberOfDaysFromTimestamp(decimal.Decimal(self._timestamp))
+                    GetNumberOfDaysFromTimestamp(decimal.Decimal(self._timestamp))
                     - self._OLE_AUTOMATION_DATE_TO_POSIX_BASE
                 )
                 self._normalized_timestamp *= definitions.SECONDS_PER_DAY
@@ -141,6 +137,11 @@ class OLEAutomationDate(interface.DateTimeValues):
         nanoseconds = date_time_values.get("nanoseconds", 0)
         time_zone_offset = date_time_values.get("time_zone_offset")
 
+        if (self._MIN_YEAR is not None and year < self._MIN_YEAR) or (
+            self._MAX_YEAR is not None and year > self._MAX_YEAR
+        ):
+            raise ValueError(f"Unsupported year value: {year:d}.")
+
         timestamp = self._GetNumberOfSecondsFromElements(
             year, month, day_of_month, hours, minutes, seconds
         )
@@ -152,7 +153,7 @@ class OLEAutomationDate(interface.DateTimeValues):
         timestamp += self._OLE_AUTOMATION_DATE_TO_POSIX_BASE
 
         self._normalized_timestamp = None
-        self._timestamp = self._GetTimestampFromNumberOfDays(timestamp)
+        self._timestamp = GetTimestampFromNumberOfDays(timestamp)
         self._time_zone_offset = time_zone_offset
 
     def CopyToDateTimeString(self):
@@ -162,27 +163,28 @@ class OLEAutomationDate(interface.DateTimeValues):
           str: date and time value formatted as: "YYYY-MM-DD hh:mm:ss.######" or
               None if the timestamp is missing.
         """
-        if self._timestamp is None:
+        if self._timestamp is None or not math.isfinite(self._timestamp):
             return None
 
         timestamp = (
-            self._GetNumberOfDaysFromTimestamp(self._timestamp)
-            * definitions.SECONDS_PER_DAY
+            GetNumberOfDaysFromTimestamp(self._timestamp) * definitions.SECONDS_PER_DAY
         )
+        if not math.isfinite(timestamp):
+            return None
 
-        number_of_days, hours, minutes, seconds = self._GetTimeValues(
-            math.floor(timestamp)
+        whole_seconds = math.floor(timestamp)
+        microseconds = int(
+            (timestamp - whole_seconds) * definitions.MICROSECONDS_PER_SECOND
         )
+        if microseconds >= definitions.MICROSECONDS_PER_SECOND:
+            whole_seconds += 1
+            microseconds = 0
 
-        year, month, day_of_month = self._GetDateValuesWithEpoch(
-            number_of_days, self._EPOCH
-        )
-        microseconds = int((timestamp % 1) * definitions.MICROSECONDS_PER_SECOND)
+        date_time_string = self._FormatTimestamp(whole_seconds, self._EPOCH)
+        if date_time_string is None:
+            return None
 
-        return (
-            f"{year:04d}-{month:02d}-{day_of_month:02d} "
-            f"{hours:02d}:{minutes:02d}:{seconds:02d}.{microseconds:06d}"
-        )
+        return f"{date_time_string:s}.{microseconds:06d}"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.

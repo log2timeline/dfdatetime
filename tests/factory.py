@@ -3,8 +3,8 @@
 
 import unittest
 
-from dfdatetime import interface
 from dfdatetime import factory
+from dfdatetime import interface
 
 
 class TestDateTimeValues(interface.DateTimeValues):

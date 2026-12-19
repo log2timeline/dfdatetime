@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import webkit_time
 
 
-class WebKitTimeEpochTest(unittest.TestCase):
-    """Tests for the WebKit time epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        webkit_epoch = webkit_time.WebKitTimeEpoch()
-        self.assertIsNotNone(webkit_epoch)
-
-
 class WebKitTimeTest(unittest.TestCase):
     """Tests for the WebKit timestamp."""
 
@@ -65,15 +56,15 @@ class WebKitTimeTest(unittest.TestCase):
 
         webkit_time_object.CopyFromDateTimeString("2010-08-12")
         self.assertEqual(webkit_time_object._timestamp, 12926044800000000)
-        self.assertEqual(webkit_time_object._time_zone_offset, None)
+        self.assertIsNone(webkit_time_object._time_zone_offset)
 
         webkit_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
         self.assertEqual(webkit_time_object._timestamp, 12926120791000000)
-        self.assertEqual(webkit_time_object._time_zone_offset, None)
+        self.assertIsNone(webkit_time_object._time_zone_offset)
 
         webkit_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
         self.assertEqual(webkit_time_object._timestamp, 12926120791546875)
-        self.assertEqual(webkit_time_object._time_zone_offset, None)
+        self.assertIsNone(webkit_time_object._time_zone_offset)
 
         webkit_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875-01:00")
         self.assertEqual(webkit_time_object._timestamp, 12926120791546875)
@@ -85,7 +76,7 @@ class WebKitTimeTest(unittest.TestCase):
 
         webkit_time_object.CopyFromDateTimeString("1601-01-02 00:00:00")
         self.assertEqual(webkit_time_object._timestamp, 86400 * 1000000)
-        self.assertEqual(webkit_time_object._time_zone_offset, None)
+        self.assertIsNone(webkit_time_object._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -98,6 +89,9 @@ class WebKitTimeTest(unittest.TestCase):
 
         date_time_string = webkit_time_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
+
+        webkit_time_object = webkit_time.WebKitTime(timestamp=-(1 << 63))
+        self.assertIsNone(webkit_time_object.CopyToDateTimeString())
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""

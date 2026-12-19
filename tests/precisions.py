@@ -54,6 +54,17 @@ class SecondsPrecisionHelperTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             precision_helper.CopyToDateTimeString((2018, 1, 2, 19, 45, 12), 4.123456)
 
+        for invalid_fraction in (
+            float("nan"),
+            float("inf"),
+            decimal.Decimal("NaN"),
+            decimal.Decimal("sNaN"),
+        ):
+            with self.assertRaises(ValueError):
+                precision_helper.CopyToDateTimeString(
+                    (2018, 1, 2, 19, 45, 12), invalid_fraction
+                )
+
 
 class CentisecondsPrevisionHelperTest(unittest.TestCase):
     """Tests for the centiseconds prevision helper."""
@@ -84,6 +95,17 @@ class CentisecondsPrevisionHelperTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             precision_helper.CopyToDateTimeString((2018, 1, 2, 19, 45, 12), 4.123456)
+
+        for invalid_fraction in (
+            float("nan"),
+            float("inf"),
+            decimal.Decimal("NaN"),
+            decimal.Decimal("sNaN"),
+        ):
+            with self.assertRaises(ValueError):
+                precision_helper.CopyToDateTimeString(
+                    (2018, 1, 2, 19, 45, 12), invalid_fraction
+                )
 
 
 class MillisecondsPrecisionHelperTest(unittest.TestCase):
@@ -116,6 +138,17 @@ class MillisecondsPrecisionHelperTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             precision_helper.CopyToDateTimeString((2018, 1, 2, 19, 45, 12), 4.123456)
 
+        for invalid_fraction in (
+            float("nan"),
+            float("inf"),
+            decimal.Decimal("NaN"),
+            decimal.Decimal("sNaN"),
+        ):
+            with self.assertRaises(ValueError):
+                precision_helper.CopyToDateTimeString(
+                    (2018, 1, 2, 19, 45, 12), invalid_fraction
+                )
+
 
 class DeciMillisecondsPrevisionHelperTest(unittest.TestCase):
     """Tests for the decimilliseconds precision helper."""
@@ -147,6 +180,17 @@ class DeciMillisecondsPrevisionHelperTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             precision_helper.CopyToDateTimeString((2018, 1, 2, 19, 45, 12), 4.123456)
 
+        for invalid_fraction in (
+            float("nan"),
+            float("inf"),
+            decimal.Decimal("NaN"),
+            decimal.Decimal("sNaN"),
+        ):
+            with self.assertRaises(ValueError):
+                precision_helper.CopyToDateTimeString(
+                    (2018, 1, 2, 19, 45, 12), invalid_fraction
+                )
+
 
 class MicrosecondsPrecisionHelperTest(unittest.TestCase):
     """Tests for the microseconds precision helper."""
@@ -177,6 +221,17 @@ class MicrosecondsPrecisionHelperTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             precision_helper.CopyToDateTimeString((2018, 1, 2, 19, 45, 12), 4.123456)
+
+        for invalid_fraction in (
+            float("nan"),
+            float("inf"),
+            decimal.Decimal("NaN"),
+            decimal.Decimal("sNaN"),
+        ):
+            with self.assertRaises(ValueError):
+                precision_helper.CopyToDateTimeString(
+                    (2018, 1, 2, 19, 45, 12), invalid_fraction
+                )
 
 
 class NanosecondsPrecisionHelperTest(unittest.TestCase):
@@ -220,6 +275,16 @@ class PrecisionHelperFactoryTest(unittest.TestCase):
         )
 
         self.assertIsNotNone(precision_helper)
+
+        for precision_value in definitions.PRECISION_VALUES:
+            helper = precisions.PrecisionHelperFactory.CreatePrecisionHelper(
+                precision_value
+            )
+            self.assertIsNotNone(helper)
+            fraction = helper.CopyNanosecondsToFractionOfSecond(123456789)
+            self.assertIsNotNone(
+                helper.CopyToDateTimeString((2018, 1, 2, 19, 45, 12), fraction)
+            )
 
         with self.assertRaises(ValueError):
             precisions.PrecisionHelperFactory.CreatePrecisionHelper("bogus")

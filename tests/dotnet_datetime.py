@@ -7,15 +7,6 @@ import unittest
 from dfdatetime import dotnet_datetime
 
 
-class DotNetDateTimeEpochTest(unittest.TestCase):
-    """Tests for the .NET DateTime epoch."""
-
-    def testInitialize(self):
-        """Tests the __init__ function."""
-        dotnet_date_time_epoch = dotnet_datetime.DotNetDateTimeEpoch()
-        self.assertIsNotNone(dotnet_date_time_epoch)
-
-
 class DotNetDateTimeTest(unittest.TestCase):
     """Tests for the ,NET DateTime timestamp."""
 
@@ -24,7 +15,14 @@ class DotNetDateTimeTest(unittest.TestCase):
     def testProperties(self):
         """Tests the properties."""
         dotnet_date_time = dotnet_datetime.DotNetDateTime()
+        self.assertIsNone(dotnet_date_time.timestamp)
+        self.assertIsNone(dotnet_date_time.CopyToDateTimeString())
+
+        dotnet_date_time = dotnet_datetime.DotNetDateTime(timestamp=0)
         self.assertEqual(dotnet_date_time.timestamp, 0)
+        self.assertEqual(
+            dotnet_date_time.CopyToDateTimeString(), "0001-01-01 00:00:00.0000000"
+        )
 
         dotnet_date_time = dotnet_datetime.DotNetDateTime(timestamp=637751130027210000)
         self.assertEqual(dotnet_date_time.timestamp, 637751130027210000)
@@ -54,21 +52,29 @@ class DotNetDateTimeTest(unittest.TestCase):
         normalized_timestamp = dotnet_date_time._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, expected_normalized_timestamp)
 
+        dotnet_date_time = dotnet_datetime.DotNetDateTime(timestamp=-1)
+        self.assertIsNone(dotnet_date_time._GetNormalizedTimestamp())
+
+        dotnet_date_time = dotnet_datetime.DotNetDateTime(
+            timestamp=dotnet_datetime.DotNetDateTime._UINT64_MAX + 1
+        )
+        self.assertIsNone(dotnet_date_time._GetNormalizedTimestamp())
+
     def testCopyFromDateTimeString(self):
         """Tests the CopyFromDateTimeString function."""
         dotnet_date_time = dotnet_datetime.DotNetDateTime()
 
         dotnet_date_time.CopyFromDateTimeString("2020-12-12")
         self.assertEqual(dotnet_date_time._timestamp, 637433280000000000)
-        self.assertEqual(dotnet_date_time._time_zone_offset, None)
+        self.assertIsNone(dotnet_date_time._time_zone_offset)
 
         dotnet_date_time.CopyFromDateTimeString("2020-12-12 12:12:12")
         self.assertEqual(dotnet_date_time._timestamp, 637433719320000000)
-        self.assertEqual(dotnet_date_time._time_zone_offset, None)
+        self.assertIsNone(dotnet_date_time._time_zone_offset)
 
         dotnet_date_time.CopyFromDateTimeString("2020-12-12 12:12:12.123")
         self.assertEqual(dotnet_date_time._timestamp, 637433719321230000)
-        self.assertEqual(dotnet_date_time._time_zone_offset, None)
+        self.assertIsNone(dotnet_date_time._time_zone_offset)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
@@ -96,8 +102,11 @@ class DotNetDateTimeTest(unittest.TestCase):
         )
         self.assertIsNone(dotnet_date_time.CopyToDateTimeString())
 
-        # Test year > 9999
+        # Test year out of range
         dotnet_date_time = dotnet_datetime.DotNetDateTime()
+        with self.assertRaises(ValueError):
+            dotnet_date_time.CopyFromDateTimeString("0000-01-01")
+
         with self.assertRaises(ValueError):
             dotnet_date_time.CopyFromDateTimeString("10000-01-01")
 

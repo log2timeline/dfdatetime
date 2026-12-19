@@ -76,6 +76,9 @@ class GolangTime(interface.DateTimeValues):
             precision=precision or definitions.PRECISION_1_NANOSECOND,
             time_zone_offset=time_zone_offset,
         )
+        # Go stores UTC seconds and a separate offset for the local time.
+        # Keep the original offset in case the caller overrides it.
+        self._encoded_time_zone_offset = time_zone_offset or 0
         self._golang_timestamp = golang_timestamp
         self._nanoseconds = nanoseconds
         self._number_of_seconds = number_of_seconds
@@ -110,8 +113,11 @@ class GolangTime(interface.DateTimeValues):
                         / definitions.NANOSECONDS_PER_SECOND
                     )
 
-                if self._time_zone_offset:
-                    self._normalized_timestamp -= self._time_zone_offset * 60
+                offset_change = (
+                    self._time_zone_offset or 0
+                ) - self._encoded_time_zone_offset
+                if offset_change:
+                    self._normalized_timestamp -= offset_change * 60
 
         return self._normalized_timestamp
 
@@ -192,6 +198,8 @@ class GolangTime(interface.DateTimeValues):
         )
         seconds += self._GOLANG_TO_POSIX_BASE
 
+        # A date and time string already represents local time.
+        self._encoded_time_zone_offset = 0
         self._normalized_timestamp = None
         self._number_of_seconds = seconds
         self._nanoseconds = nanoseconds
@@ -207,9 +215,11 @@ class GolangTime(interface.DateTimeValues):
         if self._number_of_seconds is None or self._number_of_seconds < 0:
             return None
 
-        number_of_days, hours, minutes, seconds = self._GetTimeValues(
-            self._number_of_seconds
-        )
+        local_seconds = self._number_of_seconds + self._encoded_time_zone_offset * 60
+        if local_seconds < 0:
+            return None
+
+        number_of_days, hours, minutes, seconds = self._GetTimeValues(local_seconds)
         year, month, day_of_month = self._GetDateValuesWithEpoch(
             number_of_days, self._EPOCH
         )

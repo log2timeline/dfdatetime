@@ -21,6 +21,20 @@ class PosixTimeTest(unittest.TestCase):
 
     # pylint: disable=protected-access
 
+    def testCopyFromDateTimeStringAfterNormalization(self):
+        """Tests conversion after updating a previously normalized timestamp."""
+        cases = (
+            (posix_time.PosixTime, 946771200000000),
+            (posix_time.PosixTimeInMilliseconds, 946771200123000),
+            (posix_time.PosixTimeInMicroseconds, 946771200123456),
+        )
+        for timestamp_class, expected in cases:
+            with self.subTest(timestamp_class=timestamp_class):
+                timestamp = timestamp_class(timestamp=0)
+                self.assertEqual(timestamp.GetPlasoTimestamp(), 0)
+                timestamp.CopyFromDateTimeString("2000-01-02 01:00:00.123456+01:00")
+                self.assertEqual(timestamp.GetPlasoTimestamp(), expected)
+
     def testProperties(self):
         """Tests the properties."""
         posix_time_object = posix_time.PosixTime(timestamp=1281643591)

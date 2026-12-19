@@ -229,6 +229,13 @@ class FATTimestampTest(unittest.TestCase):
         normalized_timestamp = fat_timestamp_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
 
+    def testCopyFromDateTimeStringAfterNormalization(self):
+        """Tests conversion after updating a previously normalized timestamp."""
+        timestamp = fat_date_time.FATTimestamp(timestamp=0)
+        self.assertEqual(timestamp.GetPlasoTimestamp(), 315532800000000)
+        timestamp.CopyFromDateTimeString("2000-01-02 01:00:00.123456+01:00")
+        self.assertEqual(timestamp.GetPlasoTimestamp(), 946771200120000)
+
     def testCopyFromDateTimeString(self):
         """Tests the CopyFromDateTimeString function."""
         fat_timestamp_object = fat_date_time.FATTimestamp()

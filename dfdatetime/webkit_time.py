@@ -18,8 +18,8 @@ class WebKitTime(interface.IntegerTimestamp):
     _DEFAULT_PRECISION = definitions.PRECISION_1_MICROSECOND
     _EPOCH = interface.DateTimeEpoch(1601, 1, 1)
     _FRACTION_DIGITS = 6
-    _MAX_TIMESTAMP = definitions.INT64_MAX
-    _MIN_TIMESTAMP = definitions.INT64_MIN
+    _MAXIMUM_TIMESTAMP = definitions.INT64_MAX
+    _MINIMUM_TIMESTAMP = definitions.INT64_MIN
     # The difference between January 1, 1601 and January 1, 1970 in seconds.
     _POSIX_OFFSET_SECONDS = 11644473600
     _TICKS_PER_SECOND = definitions.MICROSECONDS_PER_SECOND

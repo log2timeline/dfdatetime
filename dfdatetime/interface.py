@@ -1039,10 +1039,10 @@ class IntegerTimestamp(DateTimeValues):
 
     _EPOCH = None
     _FRACTION_DIGITS = 0
-    _MAX_TIMESTAMP = None
-    _MAX_YEAR = None
-    _MIN_TIMESTAMP = None
-    _MIN_YEAR = None
+    _MAXIMUM_TIMESTAMP = None
+    _MAXIMUM_YEAR = None
+    _MINIMUM_TIMESTAMP = None
+    _MINIMUM_YEAR = None
     _POSIX_OFFSET_SECONDS = 0
     _TICKS_PER_SECOND = 1
     _VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE = False
@@ -1101,9 +1101,9 @@ class IntegerTimestamp(DateTimeValues):
         """
         if timestamp is None:
             return False
-        if cls._MIN_TIMESTAMP is not None and timestamp < cls._MIN_TIMESTAMP:
+        if cls._MINIMUM_TIMESTAMP is not None and timestamp < cls._MINIMUM_TIMESTAMP:
             return False
-        if cls._MAX_TIMESTAMP is not None and timestamp > cls._MAX_TIMESTAMP:
+        if cls._MAXIMUM_TIMESTAMP is not None and timestamp > cls._MAXIMUM_TIMESTAMP:
             return False
         return True
 
@@ -1133,8 +1133,8 @@ class IntegerTimestamp(DateTimeValues):
         nanoseconds = date_time_values.get("nanoseconds", 0)
         time_zone_offset = date_time_values.get("time_zone_offset")
 
-        if (self._MIN_YEAR is not None and year < self._MIN_YEAR) or (
-            self._MAX_YEAR is not None and year > self._MAX_YEAR
+        if (self._MINIMUM_YEAR is not None and year < self._MINIMUM_YEAR) or (
+            self._MAXIMUM_YEAR is not None and year > self._MAXIMUM_YEAR
         ):
             raise ValueError(f"Year value not supported: {year!s}.")
 

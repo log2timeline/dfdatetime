@@ -18,10 +18,10 @@ class HFSTime(interface.IntegerTimestamp):
 
     _DEFAULT_PRECISION = definitions.PRECISION_1_SECOND
     _EPOCH = interface.DateTimeEpoch(1904, 1, 1)
-    _MAX_TIMESTAMP = definitions.UINT32_MAX
-    _MAX_YEAR = 2040
-    _MIN_TIMESTAMP = 0
-    _MIN_YEAR = 1904
+    _MAXIMUM_TIMESTAMP = definitions.UINT32_MAX
+    _MAXIMUM_YEAR = 2040
+    _MINIMUM_TIMESTAMP = 0
+    _MINIMUM_YEAR = 1904
     # The difference between Jan 1, 1904 and Jan 1, 1970 in seconds.
     _POSIX_OFFSET_SECONDS = 2082844800
     _VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE = True

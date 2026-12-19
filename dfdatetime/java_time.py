@@ -19,8 +19,8 @@ class JavaTime(posix_time.PosixTimeInMilliseconds):
       is_local_time (bool): True if the date and time value is in local time.
     """
 
-    _MIN_TIMESTAMP = definitions.INT64_MIN
-    _MAX_TIMESTAMP = definitions.INT64_MAX
+    _MINIMUM_TIMESTAMP = definitions.INT64_MIN
+    _MAXIMUM_TIMESTAMP = definitions.INT64_MAX
 
 
 factory.Factory.RegisterDateTimeValues(JavaTime)

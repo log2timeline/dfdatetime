@@ -27,10 +27,10 @@ class DelphiDateTime(ole_automation_date.OLEAutomationDate):
 
     _EPOCH = interface.DateTimeEpoch(1899, 12, 30)
     # 0001-01-01 00:00:00.000 through 9999-12-31 23:59:59.999 relative to epoch.
-    _MAX_NUMBER_OF_DAYS = 2958465
-    _MAX_YEAR = 9999
-    _MIN_NUMBER_OF_DAYS = -693593
-    _MIN_YEAR = 1
+    _MAXIMUM_NUMBER_OF_DAYS = 2958465
+    _MAXIMUM_YEAR = 9999
+    _MINIMUM_NUMBER_OF_DAYS = -693593
+    _MINIMUM_YEAR = 1
 
     def _GetNormalizedTimestamp(self):
         """Retrieves the normalized timestamp.
@@ -47,9 +47,9 @@ class DelphiDateTime(ole_automation_date.OLEAutomationDate):
                     decimal.Decimal(self._timestamp)
                 )
                 if (
-                    self._MIN_NUMBER_OF_DAYS
+                    self._MINIMUM_NUMBER_OF_DAYS
                     <= number_of_days
-                    < self._MAX_NUMBER_OF_DAYS + 1
+                    < self._MAXIMUM_NUMBER_OF_DAYS + 1
                 ):
                     self._normalized_timestamp = (
                         number_of_days - self._OLE_AUTOMATION_DATE_TO_POSIX_BASE
@@ -74,8 +74,8 @@ class DelphiDateTime(ole_automation_date.OLEAutomationDate):
             self._timestamp
         )
         if (
-            number_of_days < self._MIN_NUMBER_OF_DAYS
-            or number_of_days >= self._MAX_NUMBER_OF_DAYS + 1
+            number_of_days < self._MINIMUM_NUMBER_OF_DAYS
+            or number_of_days >= self._MAXIMUM_NUMBER_OF_DAYS + 1
         ):
             return None
 

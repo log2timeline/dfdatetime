@@ -166,7 +166,7 @@ Offset | Size | Description
 --- | --- | ---
 0.0 | 5 bits | day of month, where 1 is the first day of the month
 0.5 | 4 bits | month, where January is represented by 1
-1.1 | 7 bits | year, ranging from 1980 through
+1.1 | 7 bits | year, ranging from 1980 through 2107
 
 The FAT (or DOS) time is a 16-bit value that consists of:
 
@@ -218,8 +218,8 @@ Offset | Size | Description
 
 The FILETIME should be treated as a structure when stored and passed to Windows
 API functions. However it can be combined into a 64-bit integer, which will be
-indicated as a FILETIME timestamp, containing the number of seconds since
-1601-01-01 00:00:00.0000000.
+indicated as a FILETIME timestamp, containing the number of 100-nanosecond
+intervals since 1601-01-01 00:00:00.0000000.
 
 An empty (or unset) FILETIME timestamp can be represented by 0, however the
 meaning can differ depending on the context in which the timestamp is used.
@@ -243,7 +243,7 @@ Time zone | internally represented.
 
 The granularity of the time zone value depends on the version of the timestamp.
 Version 1 timestamps are stored in minutes and version 2 timestamps add a
-seconds component.  *Note: Version 2 is currently not supported.*
+seconds component.
 
 ### Format
 
@@ -325,7 +325,7 @@ Time zone | externally represented
 
 Offset | Size | Description
 --- | --- | ---
-0 | 8 | timestamp, floating-point value containing the number of days before (when negative) or after (when positive) 1889-12-30. The fractional part represents the fraction of a day since midnight.
+0 | 8 | timestamp, floating-point value containing the number of days before (when negative) or after (when positive) 1899-12-30. The fractional part represents the fraction of a day since midnight.
 
 ## POSIX timestamp
 

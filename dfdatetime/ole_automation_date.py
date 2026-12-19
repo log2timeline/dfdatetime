@@ -62,8 +62,8 @@ class OLEAutomationDate(interface.DateTimeValues):
     _DEFAULT_PRECISION = definitions.PRECISION_1_MICROSECOND
 
     _EPOCH = interface.DateTimeEpoch(1899, 12, 30)
-    _MAX_YEAR = None
-    _MIN_YEAR = None
+    _MAXIMUM_YEAR = None
+    _MINIMUM_YEAR = None
 
     # The difference between December 30, 1899 and January 1, 1970 in days.
     _OLE_AUTOMATION_DATE_TO_POSIX_BASE = 25569
@@ -137,8 +137,8 @@ class OLEAutomationDate(interface.DateTimeValues):
         nanoseconds = date_time_values.get("nanoseconds", 0)
         time_zone_offset = date_time_values.get("time_zone_offset")
 
-        if (self._MIN_YEAR is not None and year < self._MIN_YEAR) or (
-            self._MAX_YEAR is not None and year > self._MAX_YEAR
+        if (self._MINIMUM_YEAR is not None and year < self._MINIMUM_YEAR) or (
+            self._MAXIMUM_YEAR is not None and year > self._MAXIMUM_YEAR
         ):
             raise ValueError(f"Unsupported year value: {year:d}.")
 

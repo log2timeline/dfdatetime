@@ -473,11 +473,93 @@ class SerializerTest(unittest.TestCase):
         # SemanticTime preserves metadata across serialization.
         semantic_object = semantic_time.Never()
         semantic_object.time_zone_hint = "UTC"
+        semantic_object.time_zone_offset = 60
         json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(semantic_object)
         roundtrip_semantic = serializer.Serializer.ConvertJSONToDateTimeValues(
             json_dict
         )
         self.assertEqual(roundtrip_semantic.time_zone_hint, "UTC")
+        self.assertEqual(roundtrip_semantic.time_zone_offset, 60)
+
+        # Extra precision in SemanticTime JSON is ignored on deserialization.
+        semantic_json = {
+            "__class_name__": "SemanticTime",
+            "__type__": "DateTimeValues",
+            "precision": definitions.PRECISION_1_SECOND,
+            "string": "Yesterday",
+            "time_zone_offset": 60,
+        }
+        roundtrip_semantic = serializer.Serializer.ConvertJSONToDateTimeValues(
+            semantic_json
+        )
+        self.assertEqual(roundtrip_semantic.string, "Yesterday")
+        self.assertEqual(roundtrip_semantic.time_zone_offset, 60)
+
+        # Explicit UTC time_zone_offset=0 round-trips with is_local_time=True.
+        local_utc_posix = posix_time.PosixTime(time_zone_offset=0, timestamp=1281643591)
+        local_utc_posix.is_local_time = True
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(local_utc_posix)
+        roundtrip_local_utc = serializer.Serializer.ConvertJSONToDateTimeValues(
+            json_dict
+        )
+        self.assertEqual(roundtrip_local_utc.time_zone_offset, 0)
+        self.assertEqual(
+            roundtrip_local_utc.CopyToDateTimeStringISO8601(),
+            local_utc_posix.CopyToDateTimeStringISO8601(),
+        )
+
+        # GolangTime preserves a time_zone_offset override to None.
+        golang_none_tz = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        golang_none_tz.time_zone_offset = None
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(golang_none_tz)
+        roundtrip_golang_none = serializer.Serializer.ConvertJSONToDateTimeValues(
+            json_dict
+        )
+        self.assertIsNone(roundtrip_golang_none.time_zone_offset)
+        self.assertEqual(roundtrip_golang_none, golang_none_tz)
+
+        # GolangTime initialized from CopyFromDateTimeString round-trips cleanly.
+        golang_from_string = golang_time.GolangTime()
+        golang_from_string.CopyFromDateTimeString("2000-01-01 12:23:45.567890+01:00")
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(
+            golang_from_string
+        )
+        roundtrip_golang_from_string = (
+            serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+        )
+        self.assertEqual(roundtrip_golang_from_string, golang_from_string)
+        self.assertEqual(
+            roundtrip_golang_from_string.CopyToDateTimeString(),
+            "2000-01-01 12:23:45.567890000",
+        )
+        self.assertEqual(
+            roundtrip_golang_from_string.CopyToDateTimeStringISO8601(),
+            "2000-01-01T12:23:45.567890000+01:00",
+        )
+        self.assertEqual(
+            roundtrip_golang_from_string.GetPlasoTimestamp(),
+            golang_from_string.GetPlasoTimestamp(),
+        )
+        self.assertEqual(roundtrip_golang_from_string.time_zone_offset, 60)
+
+        golang_from_string_utc = golang_time.GolangTime()
+        golang_from_string_utc.CopyFromDateTimeString("2000-01-01 12:23:45.567890")
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(
+            golang_from_string_utc
+        )
+        roundtrip_golang_from_string_utc = (
+            serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+        )
+        self.assertEqual(roundtrip_golang_from_string_utc, golang_from_string_utc)
+        self.assertEqual(
+            roundtrip_golang_from_string_utc.CopyToDateTimeString(),
+            "2000-01-01 12:23:45.567890000",
+        )
+        self.assertEqual(
+            roundtrip_golang_from_string_utc.GetPlasoTimestamp(),
+            golang_from_string_utc.GetPlasoTimestamp(),
+        )
+        self.assertIsNone(roundtrip_golang_from_string_utc.time_zone_offset)
 
         # TimeElementsWithFractionOfSecond round-trips with fraction and is_delta.
         fraction_object = time_elements.TimeElementsWithFractionOfSecond(

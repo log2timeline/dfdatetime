@@ -10,15 +10,23 @@ from dfdatetime import precisions
 from dfdatetime import time_string_parsers
 
 
-def _ValidateFractionOfSecond(fraction_of_second):
-    """Validates that a fraction of second value is finite and in [0, 1).
+def _NormalizeFractionOfSecond(fraction_of_second):
+    """Validates and normalizes a fraction of second value to Decimal in [0, 1).
 
     Args:
-      fraction_of_second (decimal.Decimal|float): fraction of second value.
+      fraction_of_second (decimal.Decimal|float|int): fraction of second value.
+
+    Returns:
+      decimal.Decimal: validated fraction of second value.
 
     Raises:
       ValueError: if the fraction of second value is not finite or out of bounds.
     """
+    if isinstance(fraction_of_second, bool):
+        raise ValueError(
+            f"Fraction of second value: {fraction_of_second!s} out of bounds."
+        )
+
     try:
         is_valid = math.isfinite(fraction_of_second) and 0 <= fraction_of_second < 1
     except (decimal.InvalidOperation, TypeError, ValueError):
@@ -28,6 +36,11 @@ def _ValidateFractionOfSecond(fraction_of_second):
         raise ValueError(
             f"Fraction of second value: {fraction_of_second!s} out of bounds."
         )
+
+    if not isinstance(fraction_of_second, decimal.Decimal):
+        fraction_of_second = decimal.Decimal(str(fraction_of_second))
+
+    return fraction_of_second
 
 
 class TimeElements(interface.DateTimeValues):
@@ -134,72 +147,6 @@ class TimeElements(interface.DateTimeValues):
             return None
         return self._time_elements_tuple[0]
 
-    def _CopyDateTimeFromStringISO8601(self, time_string):
-        """Copies a date and time from an ISO 8601 date and time string.
-
-        Args:
-          time_string (str): date and time value formatted as:
-              YYYY-MM-DDThh:mm:ss.######[+-]##:##
-
-        Returns:
-          dict[str, int]: date and time values, such as year, month, day of month,
-              hours, minutes, seconds, nanoseconds, time zone offset in minutes.
-
-        Raises:
-          ValueError: if the time string is invalid or not supported.
-        """
-        return time_string_parsers.ParseDateTimeStringISO8601(
-            time_string, self._CopyDateFromString
-        )
-
-    def _CopyDateTimeFromStringRFC1123(self, time_string):
-        """Copies a date and time from a RFC 1123 date and time string.
-
-        Args:
-          time_string (str): date and time value formatted as:
-              DAY, D MONTH YYYY hh:mm:ss ZONE
-
-        Returns:
-          dict[str, int]: date and time values, such as year, month, day of month,
-              hours, minutes, seconds, time zone offset in minutes.
-
-        Raises:
-          ValueError: if the time string is invalid or not supported.
-        """
-        return time_string_parsers.ParseDateTimeStringRFC822Or1123(time_string, 4)
-
-    def _CopyDateTimeFromStringRFC2822(self, time_string):
-        """Copies a date and time from a RFC 2822 date and time string.
-
-        Args:
-          time_string (str): date and time value formatted as:
-              DAY, D MONTH YYYY hh:mm:ss ZONE (COMMENT)
-
-        Returns:
-          dict[str, int]: date and time values, such as year, month, day of month,
-              hours, minutes, seconds, time zone offset in minutes.
-
-        Raises:
-          ValueError: if the time string is invalid or not supported.
-        """
-        return time_string_parsers.ParseDateTimeStringRFC2822(time_string)
-
-    def _CopyDateTimeFromStringRFC822(self, time_string):
-        """Copies a date and time from a RFC 822 date and time string.
-
-        Args:
-          time_string (str): date and time value formatted as:
-              DAY, D MONTH YY hh:mm:ss ZONE
-
-        Returns:
-          dict[str, int]: date and time values, such as year, month, day of month,
-              hours, minutes, seconds, time zone offset in minutes.
-
-        Raises:
-          ValueError: if the time string is invalid or not supported.
-        """
-        return time_string_parsers.ParseDateTimeStringRFC822Or1123(time_string, 2)
-
     def _CopyFromDateTimeValues(self, date_time_values):
         """Copies time elements from date and time values.
 
@@ -222,40 +169,6 @@ class TimeElements(interface.DateTimeValues):
         )
         self._time_elements_tuple = (year, month, day_of_month, hours, minutes, seconds)
         self._time_zone_offset = time_zone_offset
-
-    def _CopyTimeFromStringISO8601(self, time_string):
-        """Copies a time from an ISO 8601 time string.
-
-        Args:
-          time_string (str): time value formatted as:
-              hh:mm:ss.######[+-]##:##
-
-        Returns:
-          tuple[int, int, int, int, int]: hours, minutes, seconds, nanoseconds,
-              time zone offset in minutes.
-
-        Raises:
-          ValueError: if the time string is invalid or not supported.
-        """
-        return time_string_parsers.ParseTimeStringISO8601(time_string)
-
-    def _CopyTimeFromStringRFC(self, time_string, time_zone_string):
-        """Copies a time from a RFC 822, RFC 1123 or RFC 2822 time string.
-
-        Args:
-          time_string (str): time value formatted as: hh:mm[:ss], where seconds (ss)
-              are optional.
-          time_zone_string (str): time zone value formatted as predefined time zone
-              indicator or [+-]HHMM.
-
-        Returns:
-          tuple[int, int, int, int]: hours, minutes, seconds, time zone offset in
-              minutes.
-
-        Raises:
-          ValueError: if the time string is invalid or not supported.
-        """
-        return time_string_parsers.ParseTimeStringRFC(time_string, time_zone_string)
 
     def _CreateFromDeltaTuple(self, time_elements_tuple):
         """Creates a new instance from a resolved delta time elements tuple.
@@ -325,6 +238,9 @@ class TimeElements(interface.DateTimeValues):
             "hours": hours,
             "minutes": minutes,
             "seconds": seconds,
+            "nanoseconds": (
+                datetime_object.microsecond * definitions.NANOSECONDS_PER_MICROSECOND
+            ),
         }
         self._CopyFromDateTimeValues(date_time_values)
 
@@ -352,7 +268,9 @@ class TimeElements(interface.DateTimeValues):
         Raises:
           ValueError: if the time string is invalid or not supported.
         """
-        date_time_values = self._CopyDateTimeFromStringISO8601(time_string)
+        date_time_values = time_string_parsers.ParseDateTimeStringISO8601(
+            time_string, self._CopyDateFromString
+        )
 
         self._CopyFromDateTimeValues(date_time_values)
 
@@ -369,7 +287,9 @@ class TimeElements(interface.DateTimeValues):
         Raises:
           ValueError: if the time string is invalid or not supported.
         """
-        date_time_values = self._CopyDateTimeFromStringRFC1123(time_string)
+        date_time_values = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            time_string, 4
+        )
 
         self._CopyFromDateTimeValues(date_time_values)
 
@@ -392,7 +312,7 @@ class TimeElements(interface.DateTimeValues):
         Raises:
           ValueError: if the time string is invalid or not supported.
         """
-        date_time_values = self._CopyDateTimeFromStringRFC2822(time_string)
+        date_time_values = time_string_parsers.ParseDateTimeStringRFC2822(time_string)
 
         self._CopyFromDateTimeValues(date_time_values)
 
@@ -409,7 +329,9 @@ class TimeElements(interface.DateTimeValues):
         Raises:
           ValueError: if the time string is invalid or not supported.
         """
-        date_time_values = self._CopyDateTimeFromStringRFC822(time_string)
+        date_time_values = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            time_string, 2
+        )
 
         self._CopyFromDateTimeValues(date_time_values)
 
@@ -440,35 +362,25 @@ class TimeElements(interface.DateTimeValues):
         minutes_string = time_elements_tuple[4]
         seconds_string = time_elements_tuple[5]
 
-        try:
-            year = int(year_string, 10)
-        except (TypeError, ValueError):
-            raise ValueError(f"Invalid year value: {year_string!s}")
-
-        try:
-            month = int(month_string, 10)
-        except (TypeError, ValueError):
-            raise ValueError(f"Invalid month value: {month_string!s}")
-
-        try:
-            day_of_month = int(day_of_month_string, 10)
-        except (TypeError, ValueError):
-            raise ValueError(f"Invalid day of month value: {day_of_month_string!s}")
-
-        try:
-            hours = int(hours_string, 10)
-        except (TypeError, ValueError):
-            raise ValueError(f"Invalid hours value: {hours_string!s}")
-
-        try:
-            minutes = int(minutes_string, 10)
-        except (TypeError, ValueError):
-            raise ValueError(f"Invalid minutes value: {minutes_string!s}")
-
-        try:
-            seconds = int(seconds_string, 10)
-        except (TypeError, ValueError):
-            raise ValueError(f"Invalid seconds value: {seconds_string!s}")
+        year = time_string_parsers.ParseDigits(
+            year_string, f"Invalid year value: {year_string!s}"
+        )
+        month = time_string_parsers.ParseDigits(
+            month_string, f"Invalid month value: {month_string!s}"
+        )
+        day_of_month = time_string_parsers.ParseDigits(
+            day_of_month_string,
+            f"Invalid day of month value: {day_of_month_string!s}",
+        )
+        hours = time_string_parsers.ParseDigits(
+            hours_string, f"Invalid hours value: {hours_string!s}"
+        )
+        minutes = time_string_parsers.ParseDigits(
+            minutes_string, f"Invalid minutes value: {minutes_string!s}"
+        )
+        seconds = time_string_parsers.ParseDigits(
+            seconds_string, f"Invalid seconds value: {seconds_string!s}"
+        )
 
         self._normalized_timestamp = None
         self._number_of_seconds = self._GetNumberOfSecondsFromElements(
@@ -543,6 +455,7 @@ class TimeElements(interface.DateTimeValues):
         )
         date_time = self._CreateFromDeltaTuple(time_elements_tuple)
         date_time.is_local_time = self.is_local_time
+        date_time.time_zone_hint = self.time_zone_hint
 
         return date_time
 
@@ -596,7 +509,7 @@ class TimeElementsWithFractionOfSecond(TimeElements):
               value is out of bounds.
         """
         if fraction_of_second is not None:
-            _ValidateFractionOfSecond(fraction_of_second)
+            fraction_of_second = _NormalizeFractionOfSecond(fraction_of_second)
 
         super().__init__(
             is_delta=is_delta,
@@ -623,7 +536,7 @@ class TimeElementsWithFractionOfSecond(TimeElements):
           ValueError: if the fraction of second value is out of bounds.
         """
         if fraction_of_second is not None:
-            _ValidateFractionOfSecond(fraction_of_second)
+            fraction_of_second = _NormalizeFractionOfSecond(fraction_of_second)
 
         self._normalized_timestamp = None
         self._fraction_of_second = fraction_of_second
@@ -701,24 +614,6 @@ class TimeElementsWithFractionOfSecond(TimeElements):
 
         return self._normalized_timestamp
 
-    def CopyFromDatetime(self, datetime_object):
-        """Copies time elements from a Python datetime object.
-
-        A naive datetime object is considered in local time.
-
-        Args:
-          datetime_object (datetime.datetime): Python datetime object.
-        """
-        super().CopyFromDatetime(datetime_object)
-
-        precision_helper = precisions.PrecisionHelperFactory.CreatePrecisionHelper(
-            self._precision
-        )
-        fraction_of_second = precision_helper.CopyNanosecondsToFractionOfSecond(
-            datetime_object.microsecond * definitions.NANOSECONDS_PER_MICROSECOND
-        )
-        self.fraction_of_second = fraction_of_second
-
     def CopyFromStringTuple(self, time_elements_tuple):
         """Copies time elements from string-based time elements tuple.
 
@@ -746,7 +641,7 @@ class TimeElementsWithFractionOfSecond(TimeElements):
                 f"Invalid fraction of second value: {fraction_of_second_string!s}"
             )
 
-        _ValidateFractionOfSecond(fraction_of_second)
+        fraction_of_second = _NormalizeFractionOfSecond(fraction_of_second)
 
         super().CopyFromStringTuple(time_elements_tuple)
 
@@ -827,10 +722,11 @@ class _TimeElementsInSubseconds(TimeElementsWithFractionOfSecond):
             subseconds = time_elements_tuple[6]
             time_elements_tuple = time_elements_tuple[:6]
 
-            if subseconds < 0 or subseconds >= self._SUBSECOND_SCALE:
-                raise ValueError(f"Invalid number of {self._SUBSECOND_NAME:s}s.")
+            if subseconds is not None:
+                if subseconds < 0 or subseconds >= self._SUBSECOND_SCALE:
+                    raise ValueError(f"Invalid number of {self._SUBSECOND_NAME:s}s.")
 
-            fraction_of_second = decimal.Decimal(subseconds) / self._SUBSECOND_SCALE
+                fraction_of_second = decimal.Decimal(subseconds) / self._SUBSECOND_SCALE
 
         super().__init__(
             fraction_of_second=fraction_of_second,
@@ -889,10 +785,9 @@ class _TimeElementsInSubseconds(TimeElementsWithFractionOfSecond):
         year, month, day_of_month, hours, minutes, seconds, subseconds = (
             time_elements_tuple[:7]
         )
-        try:
-            subseconds = int(subseconds, 10)
-        except (TypeError, ValueError):
-            raise ValueError(f"Invalid {self._SUBSECOND_NAME:s} value: {subseconds!s}")
+        subseconds = time_string_parsers.ParseDigits(
+            subseconds, f"Invalid {self._SUBSECOND_NAME:s} value: {subseconds!s}"
+        )
 
         if subseconds < 0 or subseconds >= self._SUBSECOND_SCALE:
             raise ValueError(f"Invalid number of {self._SUBSECOND_NAME:s}s.")

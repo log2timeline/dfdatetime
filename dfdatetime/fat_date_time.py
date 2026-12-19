@@ -94,6 +94,9 @@ class FATDateTime(interface.DateTimeValues):
           ValueError: if the month, day of month, hours, minutes or seconds
               value is out of bounds.
         """
+        if fat_date_time < 0 or fat_date_time > definitions.UINT32_MAX:
+            raise ValueError("FAT date time value out of bounds.")
+
         day_of_month = fat_date_time & 0x1F
         month = (fat_date_time >> 5) & 0x0F
         year = 1980 + ((fat_date_time >> 9) & 0x7F)
@@ -198,9 +201,9 @@ class FATTimestamp(interface.IntegerTimestamp):
     _DEFAULT_PRECISION = definitions.PRECISION_10_MILLISECONDS
     _EPOCH = interface.DateTimeEpoch(1980, 1, 1)
     _FRACTION_DIGITS = 2
-    _MAX_YEAR = 1980 + 0x7F
-    _MIN_TIMESTAMP = 0
-    _MIN_YEAR = 1980
+    _MAXIMUM_YEAR = 1980 + 0x7F
+    _MINIMUM_TIMESTAMP = 0
+    _MINIMUM_YEAR = 1980
     # The difference between January 1, 1980 and January 1, 1970 in seconds.
     _POSIX_OFFSET_SECONDS = -315532800
     _TICKS_PER_SECOND = definitions.CENTISECONDS_PER_SECOND

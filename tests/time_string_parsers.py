@@ -26,6 +26,9 @@ class TimeStringParsersTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             time_string_parsers.ParseDigits("\u0661\u0662", "error")
 
+        with self.assertRaises(ValueError):
+            time_string_parsers.ParseDigits(None, "error")
+
     def testParseTimeZoneOffset(self):
         """Tests the ParseTimeZoneOffset function."""
         self.assertEqual(time_string_parsers.ParseTimeZoneOffset("+00:00"), 0)
@@ -53,7 +56,15 @@ class TimeStringParsersTest(unittest.TestCase):
             (12, 30, 0, 0, None),
         )
 
-        for invalid_value in ("1", "24:00:00", "12:60:00", "12:00:60", "12:34:56.abc"):
+        for invalid_value in (
+            "1",
+            "24:00:00",
+            "12:60:00",
+            "12:00:60",
+            "12:34:56.abc",
+            "12:3045",
+            "1230:45",
+        ):
             with self.assertRaises(ValueError):
                 time_string_parsers.ParseTimeStringISO8601(invalid_value)
 
@@ -154,6 +165,11 @@ class TimeStringParsersTest(unittest.TestCase):
                 "Bad, 12 Aug 2010 20:06:31 GMT", 4
             )
 
+        with self.assertRaises(ValueError):
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "30 Feb 2020 20:06:31 GMT", 4
+            )
+
     def testParseDateTimeStringRFC2822(self):
         """Tests the ParseDateTimeStringRFC2822 function."""
         self.assertEqual(
@@ -185,8 +201,15 @@ class TimeStringParsersTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             time_string_parsers.ParseDateTimeStringRFC2822("")
 
-        with self.assertRaises(ValueError):
-            time_string_parsers.ParseDateTimeStringRFC2822("12 Aug 2010 20:06:31 GMT )")
+        for invalid_value in (
+            "12 Aug 2010 20:06:31 GMT )",
+            "12 Aug 2010 20:06:31 +0000 (a) (b)",
+            "12 Aug 2010 20:06:31 +0000 ((a))",
+            "12 Aug 2010 20:06:31 +0000 (UTC) junk)",
+            "30 Feb 2020 20:06:31 +0000",
+        ):
+            with self.assertRaises(ValueError):
+                time_string_parsers.ParseDateTimeStringRFC2822(invalid_value)
 
 
 if __name__ == "__main__":

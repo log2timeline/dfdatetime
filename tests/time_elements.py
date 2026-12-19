@@ -7,6 +7,7 @@ import unittest
 
 from dfdatetime import definitions
 from dfdatetime import time_elements
+from dfdatetime import time_string_parsers
 
 
 class TimeElementsTest(unittest.TestCase):
@@ -121,7 +122,9 @@ class TimeElementsTest(unittest.TestCase):
         time_elements_object = time_elements.TimeElements()
 
         expected_date_dict = {"year": 2010, "month": 8, "day_of_month": 12}
-        date_dict = time_elements_object._CopyDateTimeFromStringISO8601("2010-08-12")
+        date_dict = time_string_parsers.ParseDateTimeStringISO8601(
+            "2010-08-12", time_elements_object._CopyDateFromString
+        )
         self.assertEqual(date_dict, expected_date_dict)
 
         expected_date_dict = {
@@ -132,8 +135,8 @@ class TimeElementsTest(unittest.TestCase):
             "minutes": 6,
             "seconds": 31,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringISO8601(
-            "2010-08-12T21:06:31"
+        date_dict = time_string_parsers.ParseDateTimeStringISO8601(
+            "2010-08-12T21:06:31", time_elements_object._CopyDateFromString
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -146,8 +149,8 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 31,
             "nanoseconds": 546875000,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringISO8601(
-            "2010-08-12T21:06:31.546875"
+        date_dict = time_string_parsers.ParseDateTimeStringISO8601(
+            "2010-08-12T21:06:31.546875", time_elements_object._CopyDateFromString
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -161,8 +164,8 @@ class TimeElementsTest(unittest.TestCase):
             "nanoseconds": 546875000,
             "time_zone_offset": -60,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringISO8601(
-            "2010-08-12T21:06:31.546875-01:00"
+        date_dict = time_string_parsers.ParseDateTimeStringISO8601(
+            "2010-08-12T21:06:31.546875-01:00", time_elements_object._CopyDateFromString
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -176,8 +179,8 @@ class TimeElementsTest(unittest.TestCase):
             "nanoseconds": 546875000,
             "time_zone_offset": 60,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringISO8601(
-            "2010-08-12T21:06:31.546875+01:00"
+        date_dict = time_string_parsers.ParseDateTimeStringISO8601(
+            "2010-08-12T21:06:31.546875+01:00", time_elements_object._CopyDateFromString
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -191,26 +194,30 @@ class TimeElementsTest(unittest.TestCase):
             "nanoseconds": 546875333,
             "time_zone_offset": 60,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringISO8601(
-            "2010-08-12T21:06:31.546875333+01:00"
+        date_dict = time_string_parsers.ParseDateTimeStringISO8601(
+            "2010-08-12T21:06:31.546875333+01:00",
+            time_elements_object._CopyDateFromString,
         )
         self.assertEqual(date_dict, expected_date_dict)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringISO8601("")
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "", time_elements_object._CopyDateFromString
+            )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringISO8601("2010-08-12T1")
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "2010-08-12T1", time_elements_object._CopyDateFromString
+            )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringISO8601(
-                "2010-08-12 21:06:31.546875+01:00"
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "2010-08-12 21:06:31.546875+01:00",
+                time_elements_object._CopyDateFromString,
             )
 
     def testCopyDateTimeFromStringRFC822(self):
         """Tests the _CopyDateTimeFromStringRFC822 function."""
-        time_elements_object = time_elements.TimeElements()
-
         expected_date_dict = {
             "year": 1982,
             "month": 6,
@@ -220,8 +227,8 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC822(
-            "Sun, 20 Jun 82 11:57:09 GMT"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "Sun, 20 Jun 82 11:57:09 GMT", 2
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -234,8 +241,8 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC822(
-            "20 Jun 82 11:57:09 GMT"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "20 Jun 82 11:57:09 GMT", 2
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -247,8 +254,8 @@ class TimeElementsTest(unittest.TestCase):
             "minutes": 57,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC822(
-            "20 Jun 82 11:57 GMT"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "20 Jun 82 11:57 GMT", 2
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -261,8 +268,8 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": -300,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC822(
-            "Sun, 20 Jun 82 11:57:09 EST"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "Sun, 20 Jun 82 11:57:09 EST", 2
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -275,63 +282,61 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": -300,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC822(
-            "Sun, 20 Jun 82 11:57:09 -0500"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "Sun, 20 Jun 82 11:57:09 -0500", 2
         )
         self.assertEqual(date_dict, expected_date_dict)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(None)
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(None, 2)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "XXX, 20 Jun 82 11:57:09 GMT BOGUS"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "XXX, 20 Jun 82 11:57:09 GMT BOGUS", 2
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "XXX, 20 Jun 82 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "XXX, 20 Jun 82 11:57:09 GMT", 2
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "Sun, XX Jun 82 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, XX Jun 82 11:57:09 GMT", 2
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "Sun, 20 XXX 82 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 XXX 82 11:57:09 GMT", 2
             )
 
         with self.assertRaisesRegex(ValueError, "Invalid year: XX."):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "Sun, 20 Jun XX 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun XX 11:57:09 GMT", 2
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "Sun, 20 Jun 82 11:57:09"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun 82 11:57:09", 2
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "Sun, 20 Jun 82 XX:XX:XX XXX"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun 82 XX:XX:XX XXX", 2
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "Sun, 20 Jun -1 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun -1 11:57:09 GMT", 2
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC822(
-                "Sun, +5 Jun 82 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, +5 Jun 82 11:57:09 GMT", 2
             )
 
     def testCopyDateTimeFromStringRFC1123(self):
         """Tests the _CopyDateTimeFromStringRFC1123 function."""
-        time_elements_object = time_elements.TimeElements()
-
         expected_date_dict = {
             "year": 1982,
             "month": 6,
@@ -341,8 +346,8 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC1123(
-            "Sun, 20 Jun 1982 11:57:09 GMT"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "Sun, 20 Jun 1982 11:57:09 GMT", 4
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -355,8 +360,8 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC1123(
-            "20 Jun 1982 11:57:09 GMT"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "20 Jun 1982 11:57:09 GMT", 4
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -368,8 +373,8 @@ class TimeElementsTest(unittest.TestCase):
             "minutes": 57,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC1123(
-            "20 Jun 1982 11:57 GMT"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "20 Jun 1982 11:57 GMT", 4
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -382,8 +387,8 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": -300,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC1123(
-            "Sun, 20 Jun 1982 11:57:09 EST"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "Sun, 20 Jun 1982 11:57:09 EST", 4
         )
         self.assertEqual(date_dict, expected_date_dict)
 
@@ -396,63 +401,61 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": -300,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC1123(
-            "Sun, 20 Jun 1982 11:57:09 -0500"
+        date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+            "Sun, 20 Jun 1982 11:57:09 -0500", 4
         )
         self.assertEqual(date_dict, expected_date_dict)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(None)
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(None, 4)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "Sun, 20 Jun 1982 11:57:09"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun 1982 11:57:09", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "XXX, 20 Jun 1982 11:57:09 GMT BOGUS"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "XXX, 20 Jun 1982 11:57:09 GMT BOGUS", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "XXX, 20 Jun 1982 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "XXX, 20 Jun 1982 11:57:09 GMT", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "Sun, XX Jun 1982 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, XX Jun 1982 11:57:09 GMT", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "Sun, 20 XXX 1982 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 XXX 1982 11:57:09 GMT", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "Sun, 20 Jun XXXX 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun XXXX 11:57:09 GMT", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "Sun, 20 Jun 1982 XX:XX:XX XXX"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun 1982 XX:XX:XX XXX", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "Sun, 20 Jun -100 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, 20 Jun -100 11:57:09 GMT", 4
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC1123(
-                "Sun, +5 Jun 1982 11:57:09 GMT"
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "Sun, +5 Jun 1982 11:57:09 GMT", 4
             )
 
     def testCopyDateTimeFromStringRFC2822(self):
         """Tests the _CopyDateTimeFromStringRFC2822 function."""
-        time_elements_object = time_elements.TimeElements()
-
         expected_date_dict = {
             "year": 1982,
             "month": 6,
@@ -462,22 +465,22 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 20 Jun 1982 11:57:09 +0000"
         )
         self.assertEqual(date_dict, expected_date_dict)
 
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "20 Jun 1982 11:57:09 +0000"
         )
         self.assertEqual(date_dict, expected_date_dict)
 
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun,20 Jun 1982 11:57:09 GMT"
         )
         self.assertEqual(date_dict, expected_date_dict)
 
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 20  Jun\r\n 1982\t11:57:09 +0000"
         )
         self.assertEqual(date_dict, expected_date_dict)
@@ -490,7 +493,7 @@ class TimeElementsTest(unittest.TestCase):
             "minutes": 57,
             "time_zone_offset": 0,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "20 Jun 1982 11:57 +0000"
         )
         self.assertEqual(date_dict, expected_date_dict)
@@ -504,7 +507,7 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": 120,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 20 Jun 1982 11:57:09 +0200 (CEST)"
         )
         self.assertEqual(date_dict, expected_date_dict)
@@ -518,22 +521,22 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": -300,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 20 Jun 1982 11:57:09 -0500"
         )
         self.assertEqual(date_dict, expected_date_dict)
 
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 20 Jun 1982 11:57:09 EST"
         )
         self.assertEqual(date_dict, expected_date_dict)
 
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 20 Jun 82 11:57:09 -0500"
         )
         self.assertEqual(date_dict, expected_date_dict)
 
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 20 Jun 082 11:57:09 -0500"
         )
         self.assertEqual(date_dict, expected_date_dict)
@@ -547,71 +550,69 @@ class TimeElementsTest(unittest.TestCase):
             "seconds": 9,
             "time_zone_offset": -300,
         }
-        date_dict = time_elements_object._CopyDateTimeFromStringRFC2822(
+        date_dict = time_string_parsers.ParseDateTimeStringRFC2822(
             "Sun, 1 Jun 08 11:57:09 -0500"
         )
         self.assertEqual(date_dict, expected_date_dict)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(None)
+            time_string_parsers.ParseDateTimeStringRFC2822(None)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, 20 Jun 1982 11:57:09 +0000 BOGUS"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
-                "Sun, 20 Jun 1982 11:57:09"
-            )
+            time_string_parsers.ParseDateTimeStringRFC2822("Sun, 20 Jun 1982 11:57:09")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, 20 Jun 1982 11:57:09 +0000 CEST)"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "XXX, 20 Jun 1982 11:57:09 +0000"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, XX Jun 1982 11:57:09 +0000"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, +2 Jun 1982 11:57:09 +0000"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, 20 XXX 1982 11:57:09 +0000"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, 20 Jun XXXX 11:57:09 +0000"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, 20 Jun 2 11:57:09 +0000"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, 20 Jun 1982 XX:XX:XX +0000"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, 20 Jun 1982 11:57:09 XXX"
             )
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyDateTimeFromStringRFC2822(
+            time_string_parsers.ParseDateTimeStringRFC2822(
                 "Sun, \u0662\u0660 Jun \u0661\u0669\u0668\u0662 11:57:09 +0000"
             )
 
@@ -619,259 +620,247 @@ class TimeElementsTest(unittest.TestCase):
 
     def testCopyTimeFromStringISO8601(self):
         """Tests the _CopyTimeFromStringISO8601 function."""
-        time_elements_object = time_elements.TimeElements()
-
         expected_time_tuple = (8, None, None, None, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("08")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("08")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (8, 4, None, None, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("08:04")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("08:04")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (8, 4, None, None, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("0804")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("0804")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 30, 0, 0, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20.5")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20.5")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (8, 4, 32, None, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("08:04:32")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("08:04:32")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (8, 4, 32, None, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("080432")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("080432")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 30, 0, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:23.5")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23.5")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 30, 0, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("2023.5")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("2023.5")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, None, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:23:56")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23:56")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, None, 330)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:23:56+05:30")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23:56+05:30")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, 327000000, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:23:56.327")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23:56.327")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, 327000000, 60)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601(
-            "20:23:56.327+01:00"
-        )
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23:56.327+01:00")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, 327124000, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:23:56.327124")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23:56.327124")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (8, 4, 32, None, 0)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("08:04:32Z")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("08:04:32Z")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (8, 4, 32, None, 0)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("08:04:32+00:00")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("08:04:32+00:00")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, 327124000, -300)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601(
-            "20:23:56.327124-05:00"
-        )
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23:56.327124-05:00")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, 327124519, None)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601(
-            "20:23:56.327124519"
-        )
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:23:56.327124519")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 23, 56, 327124519, -300)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601(
+        time_tuple = time_string_parsers.ParseTimeStringISO8601(
             "20:23:56.327124519-05:00"
         )
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 6, None, None, 330)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:06+05:30")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:06+05:30")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 6, None, None, 600)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:06+10:00")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:06+10:00")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, 6, None, None, 0)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20:06Z")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20:06Z")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (20, None, None, None, 60)
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("20+01:00")
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("20+01:00")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         # Long fractional strings truncate instead of rounding up to 1.0.
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601(
-            "12:00:00." + "9" * 29
-        )
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("12:00:00." + "9" * 29)
         self.assertEqual(time_tuple, (12, 0, 0, 999999999, None))
 
-        time_tuple = time_elements_object._CopyTimeFromStringISO8601("12." + "9" * 29)
+        time_tuple = time_string_parsers.ParseTimeStringISO8601("12." + "9" * 29)
         self.assertEqual(time_tuple, (12, 59, 59, 999999999, None))
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("20:06x")
+            time_string_parsers.ParseTimeStringISO8601("20:06x")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("20:06:31.1_2")
+            time_string_parsers.ParseTimeStringISO8601("20:06:31.1_2")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("20:06:31. 12")
+            time_string_parsers.ParseTimeStringISO8601("20:06:31. 12")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("20:06:31++1:00")
+            time_string_parsers.ParseTimeStringISO8601("20:06:31++1:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("")
+            time_string_parsers.ParseTimeStringISO8601("")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("1")
+            time_string_parsers.ParseTimeStringISO8601("1")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("14:1")
+            time_string_parsers.ParseTimeStringISO8601("14:1")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("14:15:1")
+            time_string_parsers.ParseTimeStringISO8601("14:15:1")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("24:00:00")
+            time_string_parsers.ParseTimeStringISO8601("24:00:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12b00:00")
+            time_string_parsers.ParseTimeStringISO8601("12b00:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12:00b00")
+            time_string_parsers.ParseTimeStringISO8601("12:00b00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("1s:00:00")
+            time_string_parsers.ParseTimeStringISO8601("1s:00:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("00:60:00")
+            time_string_parsers.ParseTimeStringISO8601("00:60:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("00:e0:00")
+            time_string_parsers.ParseTimeStringISO8601("00:e0:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("00:00:60")
+            time_string_parsers.ParseTimeStringISO8601("00:00:60")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("00:00:w0")
+            time_string_parsers.ParseTimeStringISO8601("00:00:w0")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12:00:00.00w")
+            time_string_parsers.ParseTimeStringISO8601("12:00:00.00w")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12:00:00+01b00")
+            time_string_parsers.ParseTimeStringISO8601("12:00:00+01b00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12:00:00+0w:00")
+            time_string_parsers.ParseTimeStringISO8601("12:00:00+0w:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12:00:00+20:00")
+            time_string_parsers.ParseTimeStringISO8601("12:00:00+20:00")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12:00:00+01:0w")
+            time_string_parsers.ParseTimeStringISO8601("12:00:00+01:0w")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringISO8601("12:00:00+01:60")
+            time_string_parsers.ParseTimeStringISO8601("12:00:00+01:60")
 
     def testCopyTimeFromStringRFC(self):
         """Tests the _CopyTimeFromStringRFC function."""
-        time_elements_object = time_elements.TimeElements()
-
         expected_time_tuple = (11, 57, 9, 0)
-        time_tuple = time_elements_object._CopyTimeFromStringRFC("11:57:09", "GMT")
+        time_tuple = time_string_parsers.ParseTimeStringRFC("11:57:09", "GMT")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (11, 57, None, 0)
-        time_tuple = time_elements_object._CopyTimeFromStringRFC("11:57", "GMT")
+        time_tuple = time_string_parsers.ParseTimeStringRFC("11:57", "GMT")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (11, 57, None, -300)
-        time_tuple = time_elements_object._CopyTimeFromStringRFC("11:57", "EST")
+        time_tuple = time_string_parsers.ParseTimeStringRFC("11:57", "EST")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (11, 57, None, -300)
-        time_tuple = time_elements_object._CopyTimeFromStringRFC("11:57", "-0500")
+        time_tuple = time_string_parsers.ParseTimeStringRFC("11:57", "-0500")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         expected_time_tuple = (11, 57, None, 60)
-        time_tuple = time_elements_object._CopyTimeFromStringRFC("11:57", "+0100")
+        time_tuple = time_string_parsers.ParseTimeStringRFC("11:57", "+0100")
         self.assertEqual(time_tuple, expected_time_tuple)
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:", "GMT")
+            time_string_parsers.ParseTimeStringRFC("11:", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57:", "GMT")
+            time_string_parsers.ParseTimeStringRFC("11:57:", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("XX:57:09", "GMT")
+            time_string_parsers.ParseTimeStringRFC("XX:57:09", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("24:57:09", "GMT")
+            time_string_parsers.ParseTimeStringRFC("24:57:09", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:XX:09", "GMT")
+            time_string_parsers.ParseTimeStringRFC("11:XX:09", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:60:09", "GMT")
+            time_string_parsers.ParseTimeStringRFC("11:60:09", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57:XX", "GMT")
+            time_string_parsers.ParseTimeStringRFC("11:57:XX", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57:60", "GMT")
+            time_string_parsers.ParseTimeStringRFC("11:57:60", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57:09", "XXX")
+            time_string_parsers.ParseTimeStringRFC("11:57:09", "XXX")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("12:34:56:78", "GMT")
+            time_string_parsers.ParseTimeStringRFC("12:34:56:78", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("12X34:56", "GMT")
+            time_string_parsers.ParseTimeStringRFC("12X34:56", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("12:34X56", "GMT")
+            time_string_parsers.ParseTimeStringRFC("12:34X56", "GMT")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57", "+01000")
+            time_string_parsers.ParseTimeStringRFC("11:57", "+01000")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57", "ZZZ")
+            time_string_parsers.ParseTimeStringRFC("11:57", "ZZZ")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57", "A0160")
+            time_string_parsers.ParseTimeStringRFC("11:57", "A0160")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57", "+A500")
+            time_string_parsers.ParseTimeStringRFC("11:57", "+A500")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57", "+1600")
+            time_string_parsers.ParseTimeStringRFC("11:57", "+1600")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57", "+01A0")
+            time_string_parsers.ParseTimeStringRFC("11:57", "+01A0")
 
         with self.assertRaises(ValueError):
-            time_elements_object._CopyTimeFromStringRFC("11:57", "+0160")
+            time_string_parsers.ParseTimeStringRFC("11:57", "+0160")
 
     def testCopyFromDatetime(self):
         """Tests the CopyFromDatetime function."""
@@ -1147,6 +1136,16 @@ class TimeElementsTest(unittest.TestCase):
                 time_elements_tuple=("2010", "8", "12", "20", "6", "F1")
             )
 
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringTuple(
+                time_elements_tuple=("2010", "8", "12", "20", "6", "1_0")
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringTuple(
+                time_elements_tuple=("2010", "8", "12", "20", "6", " 10")
+            )
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         time_elements_object = time_elements.TimeElements(
@@ -1383,6 +1382,8 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
             float("inf"),
             decimal.Decimal("NaN"),
             decimal.Decimal("sNaN"),
+            False,
+            True,
         ):
             with self.assertRaises(ValueError):
                 time_elements.TimeElementsWithFractionOfSecond(
@@ -1390,6 +1391,24 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
                     precision=definitions.PRECISION_10_MILLISECONDS,
                     time_elements_tuple=(2010, 8, 12, 20, 6, 31),
                 )
+
+        # Float fractions normalize to Decimal so normalization and formatting work.
+        float_fraction_object = time_elements.TimeElementsWithFractionOfSecond(
+            fraction_of_second=0.29,
+            precision=definitions.PRECISION_1_MILLISECOND,
+            time_elements_tuple=(2020, 1, 1, 0, 0, 0),
+        )
+        self.assertEqual(
+            float_fraction_object.fraction_of_second, decimal.Decimal("0.29")
+        )
+        self.assertEqual(
+            float_fraction_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1577836800.29"),
+        )
+        self.assertEqual(
+            float_fraction_object.CopyToDateTimeString(),
+            "2020-01-01 00:00:00.290",
+        )
 
         # Updating fraction_of_second invalidates cached normalized timestamp
         # and CopyToSerializableDict preserves fraction_of_second.
@@ -2058,10 +2077,12 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
             is_delta=True, time_elements_tuple=(1, 0, 0, 20, 6, 31, 429)
         )
         time_elements_object.is_local_time = True
+        time_elements_object.time_zone_hint = "Europe/Amsterdam"
         new_time_elements_object = time_elements_object.NewFromDeltaAndDate(2009, 1, 12)
         self.assertIsNotNone(new_time_elements_object)
         self.assertFalse(new_time_elements_object.is_delta)
         self.assertTrue(new_time_elements_object.is_local_time)
+        self.assertEqual(new_time_elements_object.time_zone_hint, "Europe/Amsterdam")
         self.assertEqual(new_time_elements_object.year, 2010)
         self.assertEqual(new_time_elements_object.month, 1)
         self.assertEqual(new_time_elements_object.day_of_month, 12)
@@ -2087,6 +2108,22 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
         self.assertFalse(new_time_elements_object.is_delta)
         self.assertEqual(new_time_elements_object.year, 2010)
         self.assertEqual(new_time_elements_object.milliseconds, 429)
+
+        time_elements_object = time_elements.TimeElementsInMilliseconds(
+            is_delta=True, time_elements_tuple=(1, 8, 12, 20, 6, 31, 429)
+        )
+        time_elements_object.fraction_of_second = None
+        new_time_elements_object = time_elements_object.NewFromDeltaAndYear(2009)
+        self.assertIsNotNone(new_time_elements_object)
+        self.assertEqual(new_time_elements_object.year, 2010)
+        self.assertIsNone(new_time_elements_object.milliseconds)
+
+        serializable_dict = new_time_elements_object.CopyToSerializableDict()
+        roundtrip_object = time_elements.TimeElementsInMilliseconds(
+            time_elements_tuple=serializable_dict["time_elements_tuple"]
+        )
+        self.assertEqual(roundtrip_object.year, 2010)
+        self.assertIsNone(roundtrip_object.milliseconds)
 
         time_elements_object = time_elements.TimeElements(is_delta=True)
 

@@ -16,10 +16,10 @@ class DotNetDateTime(interface.IntegerTimestamp):
     _DEFAULT_PRECISION = definitions.PRECISION_100_NANOSECONDS
     _EPOCH = interface.DateTimeEpoch(1, 1, 1)
     _FRACTION_DIGITS = 7
-    _MAX_TIMESTAMP = definitions.UINT64_MAX
-    _MAX_YEAR = 9999
-    _MIN_TIMESTAMP = 0
-    _MIN_YEAR = 1
+    _MAXIMUM_TIMESTAMP = definitions.UINT64_MAX
+    _MAXIMUM_YEAR = 9999
+    _MINIMUM_TIMESTAMP = 0
+    _MINIMUM_YEAR = 1
     # The difference between January 1, 1 and January 1, 1970 in seconds.
     _POSIX_OFFSET_SECONDS = (
         (1969 * 365) + (1969 // 4) - (1969 // 100) + (1969 // 400)

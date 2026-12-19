@@ -21,9 +21,9 @@ class UUIDTime(interface.IntegerTimestamp):
     _DEFAULT_PRECISION = definitions.PRECISION_100_NANOSECONDS
     _EPOCH = interface.DateTimeEpoch(1582, 10, 15)
     _FRACTION_DIGITS = 7
-    _MAX_TIMESTAMP = definitions.UINT60_MAX
-    _MIN_TIMESTAMP = 0
-    _MIN_YEAR = 1582
+    _MAXIMUM_TIMESTAMP = definitions.UINT60_MAX
+    _MINIMUM_TIMESTAMP = 0
+    _MINIMUM_YEAR = 1582
     # The difference between October 15, 1582 and January 1, 1970 in seconds.
     _POSIX_OFFSET_SECONDS = 12219292800
     _TICKS_PER_SECOND = definitions.HUNDRED_NANOSECONDS_PER_SECOND

@@ -118,6 +118,13 @@ class FATDateTime(unittest.TestCase):
         with self.assertRaises(ValueError):
             fat_date_time_object._GetNumberOfSeconds(test_fat_date_time)
 
+        # Out of 32-bit unsigned bounds.
+        with self.assertRaises(ValueError):
+            fat_date_time_object._GetNumberOfSeconds(-1)
+
+        with self.assertRaises(ValueError):
+            fat_date_time_object._GetNumberOfSeconds(0x100000021)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         fat_date_time_object = fat_date_time.FATDateTime(fat_date_time=0xA8D03D0C)

@@ -135,6 +135,11 @@ class MillisecondsPrecisionHelperTest(unittest.TestCase):
         )
         self.assertEqual(date_time_string, "2018-01-02 19:45:12.123")
 
+        date_time_string = precision_helper.CopyToDateTimeString(
+            (2018, 1, 2, 19, 45, 12), 0.29
+        )
+        self.assertEqual(date_time_string, "2018-01-02 19:45:12.290")
+
         with self.assertRaises(ValueError):
             precision_helper.CopyToDateTimeString((2018, 1, 2, 19, 45, 12), 4.123456)
 
@@ -143,6 +148,7 @@ class MillisecondsPrecisionHelperTest(unittest.TestCase):
             float("inf"),
             decimal.Decimal("NaN"),
             decimal.Decimal("sNaN"),
+            False,
         ):
             with self.assertRaises(ValueError):
                 precision_helper.CopyToDateTimeString(

@@ -178,9 +178,6 @@ class SemanticTime(interface.DateTimeValues):
         Args:
           time_string (str): semantic representation of the time, such as:
               "Never", "Not set".
-
-        Raises:
-          ValueError: because semantic time cannot be copied from a string.
         """
         self._string = time_string
 

@@ -258,8 +258,9 @@ class TimeElements(interface.DateTimeValues):
               characters, where a single digit day of month is padded with a
               space or a 0.
           weekdays (Optional[list[str]]): 7 weekday names, starting with
-              Sunday, such as localized weekday names. If not provided the C
-              locale (US English) abbreviated weekday names are used.
+              Sunday, such as localized weekday names, which can contain
+              spaces. If not provided the C locale (US English) abbreviated
+              weekday names are used.
 
         Raises:
           ValueError: if the time string or weekday names are invalid or not

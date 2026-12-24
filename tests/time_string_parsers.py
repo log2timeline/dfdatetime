@@ -127,8 +127,36 @@ class TimeStringParsersTest(unittest.TestCase):
         )
         self.assertEqual(date_dict, expected_date_dict)
 
+        # Test with dates in every month, including non-leap century years.
+        for time_string, expected_date_tuple in (
+            ("Mon Jan  3 00:00:00 1994", (1994, 1, 3)),
+            ("Tue Feb 14 00:00:00 1995", (1995, 2, 14)),
+            ("Thu Mar  1 00:00:00 1900", (1900, 3, 1)),
+            ("Wed Apr 30 00:00:00 1997", (1997, 4, 30)),
+            ("Fri May  1 00:00:00 1998", (1998, 5, 1)),
+            ("Wed Jun  9 00:00:00 1999", (1999, 6, 9)),
+            ("Wed Jul  4 00:00:00 2001", (2001, 7, 4)),
+            ("Sat Aug 31 00:00:00 2002", (2002, 8, 31)),
+            ("Wed Sep  1 00:00:00 2100", (2100, 9, 1)),
+            ("Sun Oct 10 00:00:00 2004", (2004, 10, 10)),
+            ("Tue Nov 15 00:00:00 1994", (1994, 11, 15)),
+            ("Fri Dec 31 00:00:00 1999", (1999, 12, 31)),
+        ):
+            date_dict = time_string_parsers.ParseDateTimeStringCtime(time_string)
+            date_tuple = (
+                date_dict["year"],
+                date_dict["month"],
+                date_dict["day_of_month"],
+            )
+            self.assertEqual(date_tuple, expected_date_tuple)
+
         for invalid_value in (
             None,
+            " Nov 15 08:12:31 1994",
+            "Nov 15 08:12:31 1994",
+            "Tue Nov-15 08:12:31 1994",
+            "Tue Nov 15 08:60:31 1994",
+            "Tue Nov 15 08:12:60 1994",
             "Tue Nov 15 08:12:31 1994\n",
             "Sat Nov 5 08:12:31 1994",
             "Tue, Nov 15 08:12:31 94",
@@ -205,6 +233,39 @@ class TimeStringParsersTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             time_string_parsers.ParseDateTimeStringCtime("Di Nov 15 08:12:31 1994")
+
+        # Test with localized (Welsh) weekday names that contain a space.
+        welsh_weekdays = [
+            "Dydd Sul",
+            "Dydd Llun",
+            "Dydd Mawrth",
+            "Dydd Mercher",
+            "Dydd Iau",
+            "Dydd Gwener",
+            "Dydd Sadwrn",
+        ]
+
+        expected_date_dict = {
+            "year": 1994,
+            "month": 11,
+            "day_of_month": 15,
+            "hours": 8,
+            "minutes": 12,
+            "seconds": 31,
+        }
+        date_dict = time_string_parsers.ParseDateTimeStringCtime(
+            "Dydd Mawrth Nov 15 08:12:31 1994", weekdays=welsh_weekdays
+        )
+        self.assertEqual(date_dict, expected_date_dict)
+
+        for invalid_value in (
+            "Mawrth Nov 15 08:12:31 1994",
+            "Dydd Mercher Nov 15 08:12:31 1994",
+        ):
+            with self.assertRaises(ValueError):
+                time_string_parsers.ParseDateTimeStringCtime(
+                    invalid_value, weekdays=welsh_weekdays
+                )
 
     def testParseDateTimeStringISO8601(self):
         """Tests the ParseDateTimeStringISO8601 function."""

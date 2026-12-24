@@ -322,8 +322,9 @@ def ParseDateTimeStringCtime(time_string, weekdays=None):
           characters, where a single digit day of month is padded with a
           space or a 0.
       weekdays (Optional[list[str]]): 7 weekday names, starting with
-          Sunday, such as localized weekday names. If not provided the C
-          locale (US English) abbreviated weekday names are used.
+          Sunday, such as localized weekday names, which can contain
+          spaces. If not provided the C locale (US English) abbreviated
+          weekday names are used.
 
     Returns:
       dict[str, int]: date and time values, such as year, month, day of month,
@@ -341,9 +342,12 @@ def ParseDateTimeStringCtime(time_string, weekdays=None):
     if not time_string:
         raise ValueError("Invalid time string.")
 
-    weekday_string, separator, date_time_string = time_string.partition(" ")
-    if not separator or len(date_time_string) != 20:
+    # The month, day of month, time of day and year have a fixed size, where
+    # a (localized) weekday name can contain spaces.
+    if len(time_string) < 22 or time_string[-21] != " ":
         raise ValueError("Unsupported time string length.")
+
+    weekday_string, date_time_string = time_string[:-21], time_string[-20:]
 
     if (
         date_time_string[3] != " "

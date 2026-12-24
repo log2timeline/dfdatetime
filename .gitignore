@@ -1,4 +1,4 @@
-# Files to ignore by git
+# Files to ignore by git.
 
 # Back-up files
 *~
@@ -14,6 +14,7 @@
 /__pycache__
 /build/
 /dist/
+/MANIFEST
 /dfdatetime.egg-info
 
 # Code review files

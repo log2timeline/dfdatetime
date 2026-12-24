@@ -1,6 +1,6 @@
 # Supported date and time values
 
-The information below is generated from dfDateTime version 20261220.
+The information below is generated from dfDateTime version 20261224.
 
 ## Overview
 

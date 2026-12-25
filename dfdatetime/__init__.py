@@ -24,4 +24,4 @@ from dfdatetime import time_elements
 from dfdatetime import uuid_time
 from dfdatetime import webkit_time
 
-__version__ = "20261224"
+__version__ = "20261225"

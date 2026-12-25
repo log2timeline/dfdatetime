@@ -246,6 +246,32 @@ class TimeElements(interface.DateTimeValues):
 
         self.is_local_time = bool(datetime_object.tzinfo is None)
 
+    def CopyFromStringCtime(self, time_string, weekdays=None):
+        """Copies time elements from a C ctime (or asctime) date and time string.
+
+        Args:
+          time_string (str): date and time value formatted as:
+              DAY MONTH DD hh:mm:ss YYYY
+
+              Where weekday (DAY) is one of the weekday names, month (MONTH) is
+              the C locale abbreviation and day of month (DD) consists of 2
+              characters, where a single digit day of month is padded with a
+              space or a 0.
+          weekdays (Optional[list[str]]): 7 weekday names, starting with
+              Sunday, such as localized weekday names, which can contain
+              spaces. If not provided the C locale (US English) abbreviated
+              weekday names are used.
+
+        Raises:
+          ValueError: if the time string or weekday names are invalid or not
+              supported.
+        """
+        date_time_values = time_string_parsers.ParseDateTimeStringCtime(
+            time_string, weekdays=weekdays
+        )
+
+        self._CopyFromDateTimeValues(date_time_values)
+
     def CopyFromStringISO8601(self, time_string):
         """Copies time elements from an ISO 8601 date and time string.
 

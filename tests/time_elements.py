@@ -946,6 +946,39 @@ class TimeElementsTest(unittest.TestCase):
         self.assertEqual(time_elements_object._number_of_seconds, -11644387200)
         self.assertIsNone(time_elements_object._time_zone_offset)
 
+    def testCopyFromStringCtime(self):
+        """Tests the CopyFromStringCtime function."""
+        time_elements_object = time_elements.TimeElements()
+
+        expected_time_elements_tuple = (1982, 6, 20, 11, 57, 9)
+        time_elements_object.CopyFromStringCtime("Sun Jun 20 11:57:09 1982")
+        self.assertEqual(
+            time_elements_object._time_elements_tuple, expected_time_elements_tuple
+        )
+        self.assertEqual(time_elements_object._number_of_seconds, 393422229)
+        self.assertIsNone(time_elements_object._time_zone_offset)
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringCtime("Mon Jun 20 11:57:09 1982")
+
+        # Test with localized (German) weekday names.
+        german_weekdays = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
+
+        time_elements_object = time_elements.TimeElements()
+        time_elements_object.CopyFromStringCtime(
+            "So Jun 20 11:57:09 1982", weekdays=german_weekdays
+        )
+        self.assertEqual(
+            time_elements_object._time_elements_tuple, expected_time_elements_tuple
+        )
+        self.assertEqual(time_elements_object._number_of_seconds, 393422229)
+        self.assertIsNone(time_elements_object._time_zone_offset)
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringCtime(
+                "Sun Jun 20 11:57:09 1982", weekdays=german_weekdays
+            )
+
     def testCopyFromStringISO8601(self):
         """Tests the CopyFromStringISO8601 function."""
         time_elements_object = time_elements.TimeElements()

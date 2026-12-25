@@ -105,4 +105,4 @@ Example `Tue, 15 Nov 1994 08:12:31 -0500`
 * [RFC 1123 - RFC-822 date and time specification](https://datatracker.ietf.org/doc/html/rfc1123#section-5)
 * [RFC 2822 - Date and time specification](https://datatracker.ietf.org/doc/html/rfc2822#section-3.3)
 * [RFC 3339 - Internet date/time format](https://datatracker.ietf.org/doc/html/rfc3339#section-5.6)
-* [The GNU C Library - Formatting Calendar Time](https://www.gnu.org/software/libc/manual/html_node/Formatting-Calendar-Time.html)
+* [The GNU C Library - Formatting Calendar Time](https://sourceware.org/glibc/manual/2.22/html_node/Formatting-Calendar-Time.html)

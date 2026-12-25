@@ -356,9 +356,6 @@ def ParseDateTimeStringCtime(time_string, weekdays=None):
     ):
         raise ValueError("Invalid time string - missing separator.")
 
-    if weekday_string not in weekdays:
-        raise ValueError(f"Invalid weekday: {weekday_string:s}.")
-
     month_string = date_time_string[0:3]
 
     month = _RFC_MONTH_MAPPINGS.get(month_string)

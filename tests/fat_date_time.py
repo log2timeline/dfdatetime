@@ -81,6 +81,28 @@ class FATDateTime(unittest.TestCase):
         self.assertEqual(fat_date_time_object._number_of_seconds, 4039286398)
         self.assertIsNone(fat_date_time_object._time_zone_offset)
 
+        for time_string, expected_fat_date_time in (
+            ("1980-01-01 00:00:00", 0x00000021),
+            ("1980-01-01 00:00:02", 0x00010021),
+            ("2000-02-29 12:34:56", 0x645C285D),
+            ("2020-06-15 12:35:00", 0x646050CF),
+            ("2021-01-01 00:00:00", 0x00005221),
+            ("2021-07-09 22:11:32", 0xB17052E9),
+            ("2024-02-29 23:59:58", 0xBF7D585D),
+            ("2038-01-19 03:14:06", 0x19C37433),
+            ("2038-01-19 03:14:08", 0x19C47433),
+            ("2080-02-29 00:00:00", 0x0000C85D),
+            ("2099-12-31 23:59:58", 0xBF7DEF9F),
+            ("2100-02-28 23:59:58", 0xBF7DF05C),
+            ("2100-03-01 00:00:00", 0x0000F061),
+        ):
+            with self.subTest(time_string=time_string):
+                fat_date_time_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(
+                    fat_date_time_object._fat_date_time, expected_fat_date_time
+                )
+                self.assertIsNone(fat_date_time_object._time_zone_offset)
+
         with self.assertRaises(ValueError):
             fat_date_time_object.CopyFromDateTimeString("1979-12-31 23:59:58")
 
@@ -127,24 +149,33 @@ class FATDateTime(unittest.TestCase):
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        fat_date_time_object = fat_date_time.FATDateTime(fat_date_time=0xA8D03D0C)
-
-        date_time_string = fat_date_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2010-08-12 21:06:32")
-
-        fat_date_time_object = fat_date_time.FATDateTime(
-            fat_date_time=(100 << 9) | (2 << 5) | 29
-        )
-        self.assertEqual(
-            fat_date_time_object.CopyToDateTimeString(), "2080-02-29 00:00:00"
-        )
-
-        fat_date_time_object = fat_date_time.FATDateTime(
-            fat_date_time=(101 << 9) | (1 << 5) | 1
-        )
-        self.assertEqual(
-            fat_date_time_object.CopyToDateTimeString(), "2081-01-01 00:00:00"
-        )
+        for fat_date_time_value, expected_date_time_string in (
+            (0x00000021, "1980-01-01 00:00:00"),
+            (0x00010021, "1980-01-01 00:00:02"),
+            (0x00000022, "1980-01-02 00:00:00"),
+            (0x645C285D, "2000-02-29 12:34:56"),
+            (0xA8D03D0C, "2010-08-12 21:06:32"),
+            (0x646050CF, "2020-06-15 12:35:00"),
+            (0x00005221, "2021-01-01 00:00:00"),
+            (0xB17052E9, "2021-07-09 22:11:32"),
+            (0xBF7D585D, "2024-02-29 23:59:58"),
+            (0x19C37433, "2038-01-19 03:14:06"),
+            (0x19C47433, "2038-01-19 03:14:08"),
+            (0x0000C85D, "2080-02-29 00:00:00"),
+            ((101 << 9) | (1 << 5) | 1, "2081-01-01 00:00:00"),
+            (0xBF7DEF9F, "2099-12-31 23:59:58"),
+            (0xBF7DF05C, "2100-02-28 23:59:58"),
+            (0x0000F061, "2100-03-01 00:00:00"),
+            (0xBF7DFF9F, "2107-12-31 23:59:58"),
+        ):
+            with self.subTest(fat_date_time=hex(fat_date_time_value)):
+                fat_date_time_object = fat_date_time.FATDateTime(
+                    fat_date_time=fat_date_time_value
+                )
+                self.assertEqual(
+                    fat_date_time_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         fat_date_time_object = fat_date_time.FATDateTime()
 
@@ -210,7 +241,7 @@ class FATDateTime(unittest.TestCase):
 
 
 class FATTimestampTest(unittest.TestCase):
-    """Tests for the POSIX timestamp."""
+    """Tests for the FAT timestamp."""
 
     # pylint: disable=protected-access
 
@@ -284,15 +315,60 @@ class FATTimestampTest(unittest.TestCase):
         self.assertEqual(fat_timestamp_object._timestamp, 8640000)
         self.assertIsNone(fat_timestamp_object._time_zone_offset)
 
+        for time_string, expected_timestamp in (
+            ("1980-01-01 00:00:00.00", 0),
+            ("1980-01-01 00:00:00.01", 1),
+            ("2000-02-29 12:34:56.00", 63629489600),
+            ("2010-08-12 21:06:31.00", 96611439100),
+            ("2010-08-12 21:06:32.00", 96611439200),
+            ("2020-06-15 12:34:59.00", 127669169900),
+            ("2020-12-31 23:59:59.00", 129392639900),
+            ("2021-07-09 22:11:31.99", 131033589199),
+            ("2024-02-29 23:59:58.00", 139371839800),
+            ("2038-01-19 03:14:06.00", 183195084600),
+            ("2038-01-19 03:14:08.00", 183195084800),
+            ("2080-02-29 00:00:00.00", 316085760000),
+            ("2099-12-31 23:59:58.00", 378691199800),
+            ("2100-02-28 23:59:58.00", 379200959800),
+            ("2100-03-01 00:00:00.00", 379200960000),
+            ("2107-12-31 23:59:58.00", 403928639800),
+        ):
+            with self.subTest(time_string=time_string):
+                fat_timestamp_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(fat_timestamp_object._timestamp, expected_timestamp)
+                self.assertIsNone(fat_timestamp_object._time_zone_offset)
+
         with self.assertRaises(ValueError):
             fat_timestamp_object.CopyFromDateTimeString("2200-01-02 00:00:00")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        fat_timestamp_object = fat_date_time.FATTimestamp(timestamp=131033589024)
-
-        date_time_string = fat_timestamp_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2021-07-09 22:11:30.24")
+        for timestamp, expected_date_time_string in (
+            (0, "1980-01-01 00:00:00.00"),
+            (1, "1980-01-01 00:00:00.01"),
+            (8640000, "1980-01-02 00:00:00.00"),
+            (63629489600, "2000-02-29 12:34:56.00"),
+            (96611439100, "2010-08-12 21:06:31.00"),
+            (96611439200, "2010-08-12 21:06:32.00"),
+            (127669169900, "2020-06-15 12:34:59.00"),
+            (129392639900, "2020-12-31 23:59:59.00"),
+            (131033589024, "2021-07-09 22:11:30.24"),
+            (131033589199, "2021-07-09 22:11:31.99"),
+            (139371839800, "2024-02-29 23:59:58.00"),
+            (183195084600, "2038-01-19 03:14:06.00"),
+            (183195084800, "2038-01-19 03:14:08.00"),
+            (316085760000, "2080-02-29 00:00:00.00"),
+            (378691199800, "2099-12-31 23:59:58.00"),
+            (379200959800, "2100-02-28 23:59:58.00"),
+            (379200960000, "2100-03-01 00:00:00.00"),
+            (403928639800, "2107-12-31 23:59:58.00"),
+        ):
+            with self.subTest(timestamp=timestamp):
+                fat_timestamp_object = fat_date_time.FATTimestamp(timestamp=timestamp)
+                self.assertEqual(
+                    fat_timestamp_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         fat_timestamp_object = fat_date_time.FATTimestamp()
 

@@ -177,6 +177,42 @@ class SystemtimeTest(unittest.TestCase):
             systemtime_object.CopyToDateTimeString(), "30827-12-31 23:59:59.999"
         )
 
+        for time_string, expected_tuple in (
+            ("1601-01-01 00:00:00.000", (1601, 1, 1, 1, 0, 0, 0, 0)),
+            ("1601-01-02 00:00:00.000", (1601, 1, 2, 2, 0, 0, 0, 0)),
+            ("1900-02-28 23:59:59.999", (1900, 2, 3, 28, 23, 59, 59, 999)),
+            ("1900-03-01 00:00:00.000", (1900, 3, 4, 1, 0, 0, 0, 0)),
+            ("1969-12-31 23:59:59.999", (1969, 12, 3, 31, 23, 59, 59, 999)),
+            ("1970-01-01 00:00:00.000", (1970, 1, 4, 1, 0, 0, 0, 0)),
+            ("2000-02-29 12:34:56.789", (2000, 2, 2, 29, 12, 34, 56, 789)),
+            ("2024-01-07 12:00:00.000", (2024, 1, 0, 7, 12, 0, 0, 0)),
+            ("2024-01-08 12:00:00.000", (2024, 1, 1, 8, 12, 0, 0, 0)),
+            ("2024-01-09 12:00:00.000", (2024, 1, 2, 9, 12, 0, 0, 0)),
+            ("2024-01-10 12:00:00.000", (2024, 1, 3, 10, 12, 0, 0, 0)),
+            ("2024-01-11 12:00:00.000", (2024, 1, 4, 11, 12, 0, 0, 0)),
+            ("2024-01-12 12:00:00.000", (2024, 1, 5, 12, 12, 0, 0, 0)),
+            ("2024-01-13 12:00:00.000", (2024, 1, 6, 13, 12, 0, 0, 0)),
+            ("2024-02-29 23:59:59.999", (2024, 2, 4, 29, 23, 59, 59, 999)),
+            ("2038-01-19 03:14:07.000", (2038, 1, 2, 19, 3, 14, 7, 0)),
+            ("2100-03-01 00:00:00.000", (2100, 3, 1, 1, 0, 0, 0, 0)),
+            ("9999-12-31 23:59:59.999", (9999, 12, 5, 31, 23, 59, 59, 999)),
+            ("10000-01-01 00:00:00.000", (10000, 1, 6, 1, 0, 0, 0, 0)),
+            ("30827-12-31 23:59:59.999", (30827, 12, 5, 31, 23, 59, 59, 999)),
+        ):
+            with self.subTest(time_string=time_string):
+                systemtime_object.CopyFromDateTimeString(time_string)
+                actual_tuple = (
+                    systemtime_object.year,
+                    systemtime_object.month,
+                    systemtime_object.day_of_week,
+                    systemtime_object.day_of_month,
+                    systemtime_object.hours,
+                    systemtime_object.minutes,
+                    systemtime_object.seconds,
+                    systemtime_object.milliseconds,
+                )
+                self.assertEqual(actual_tuple, expected_tuple)
+
         with self.assertRaises(ValueError):
             systemtime_object.CopyFromDateTimeString("1600-01-02 00:00:00")
 
@@ -185,11 +221,30 @@ class SystemtimeTest(unittest.TestCase):
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        systemtime_object = systemtime.Systemtime(
-            system_time_tuple=(2010, 8, 4, 12, 20, 6, 31, 142)
-        )
-        date_time_string = systemtime_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2010-08-12 20:06:31.142")
+        for system_time_tuple, expected_date_time_string in (
+            ((1601, 1, 1, 1, 0, 0, 0, 0), "1601-01-01 00:00:00.000"),
+            ((1601, 1, 2, 2, 0, 0, 0, 0), "1601-01-02 00:00:00.000"),
+            ((1900, 2, 3, 28, 23, 59, 59, 999), "1900-02-28 23:59:59.999"),
+            ((1900, 3, 4, 1, 0, 0, 0, 0), "1900-03-01 00:00:00.000"),
+            ((1969, 12, 3, 31, 23, 59, 59, 999), "1969-12-31 23:59:59.999"),
+            ((1970, 1, 4, 1, 0, 0, 0, 0), "1970-01-01 00:00:00.000"),
+            ((2000, 2, 2, 29, 12, 34, 56, 789), "2000-02-29 12:34:56.789"),
+            ((2010, 8, 4, 12, 20, 6, 31, 142), "2010-08-12 20:06:31.142"),
+            ((2024, 2, 4, 29, 23, 59, 59, 999), "2024-02-29 23:59:59.999"),
+            ((2038, 1, 2, 19, 3, 14, 7, 0), "2038-01-19 03:14:07.000"),
+            ((2100, 3, 1, 1, 0, 0, 0, 0), "2100-03-01 00:00:00.000"),
+            ((9999, 12, 5, 31, 23, 59, 59, 999), "9999-12-31 23:59:59.999"),
+            ((10000, 1, 6, 1, 0, 0, 0, 0), "10000-01-01 00:00:00.000"),
+            ((30827, 12, 5, 31, 23, 59, 59, 999), "30827-12-31 23:59:59.999"),
+        ):
+            with self.subTest(system_time_tuple=system_time_tuple):
+                systemtime_object = systemtime.Systemtime(
+                    system_time_tuple=system_time_tuple
+                )
+                self.assertEqual(
+                    systemtime_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         systemtime_object = systemtime.Systemtime()
 

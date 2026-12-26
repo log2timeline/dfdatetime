@@ -322,11 +322,31 @@ class RFC2579DateTimeTest(unittest.TestCase):
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""
-        rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime(
-            rfc2579_date_time_tuple=(2010, 8, 12, 20, 6, 31, 6, "+", 0, 0)
-        )
-        date_time_string = rfc2579_date_time_object.CopyToDateTimeStringISO8601()
-        self.assertEqual(date_time_string, "2010-08-12T20:06:31.6+00:00")
+        for rfc2579_tuple, expected_iso8601_string in (
+            ((0, 1, 1, 0, 0, 0, 0, "+", 0, 0), "0000-01-01T00:00:00.0+00:00"),
+            ((1900, 3, 1, 0, 0, 0, 0, "+", 0, 0), "1900-03-01T00:00:00.0+00:00"),
+            ((2000, 2, 29, 12, 34, 56, 0, "+", 0, 0), "2000-02-29T12:34:56.0+00:00"),
+            ((2010, 8, 12, 20, 6, 31, 6, "+", 0, 0), "2010-08-12T20:06:31.6+00:00"),
+            ((2010, 8, 12, 20, 6, 31, 0, "+", 2, 0), "2010-08-12T20:06:31.0+02:00"),
+            ((2010, 8, 12, 20, 6, 31, 0, "-", 5, 30), "2010-08-12T20:06:31.0-05:30"),
+            ((2020, 6, 15, 11, 15, 0, 0, "-", 0, 45), "2020-06-15T11:15:00.0-00:45"),
+            ((2024, 3, 1, 4, 46, 23, 0, "+", 5, 45), "2024-03-01T04:46:23.0+05:45"),
+            ((2025, 1, 1, 1, 30, 0, 0, "+", 2, 0), "2025-01-01T01:30:00.0+02:00"),
+            ((2024, 12, 31, 22, 30, 0, 0, "-", 2, 0), "2024-12-31T22:30:00.0-02:00"),
+            ((2024, 6, 15, 23, 59, 0, 0, "+", 13, 59), "2024-06-15T23:59:00.0+13:59"),
+            ((2024, 6, 14, 20, 1, 0, 0, "-", 13, 59), "2024-06-14T20:01:00.0-13:59"),
+            ((2038, 1, 19, 3, 14, 7, 0, "+", 0, 0), "2038-01-19T03:14:07.0+00:00"),
+            ((2100, 3, 1, 0, 0, 0, 0, "+", 0, 0), "2100-03-01T00:00:00.0+00:00"),
+            ((10000, 1, 1, 0, 0, 0, 0, "+", 0, 0), "10000-01-01T00:00:00.0+00:00"),
+        ):
+            with self.subTest(rfc2579_tuple=rfc2579_tuple):
+                rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime(
+                    rfc2579_date_time_tuple=rfc2579_tuple
+                )
+                self.assertEqual(
+                    rfc2579_date_time_object.CopyToDateTimeStringISO8601(),
+                    expected_iso8601_string,
+                )
 
     def testCopyToSerializableDict(self):
         """Test the CopyToSerializableDict function."""

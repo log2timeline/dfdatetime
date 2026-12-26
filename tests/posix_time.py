@@ -86,17 +86,71 @@ class PosixTimeTest(unittest.TestCase):
         self.assertEqual(posix_time_object._timestamp, -11644387200)
         self.assertIsNone(posix_time_object._time_zone_offset)
 
+        for time_string, expected_timestamp in (
+            ("0001-01-01 00:00:00", -62135596800),
+            ("1601-01-01 00:00:00", -11644473600),
+            ("1677-09-21 00:12:43", -9223372037),
+            ("1900-02-28 23:59:59", -2203891201),
+            ("1900-03-01 00:00:00", -2203891200),
+            ("1901-12-13 20:45:51", -2147483649),
+            ("1901-12-13 20:45:52", -2147483648),
+            ("1969-12-31 23:59:58", -2),
+            ("1969-12-31 23:59:59", -1),
+            ("1970-01-01 00:00:00", 0),
+            ("2000-02-29 12:34:56", 951827696),
+            ("2024-02-29 23:59:59", 1709251199),
+            ("2038-01-19 03:14:07", 2147483647),
+            ("2038-01-19 03:14:08", 2147483648),
+            ("2100-02-28 23:59:59", 4107542399),
+            ("2100-03-01 00:00:00", 4107542400),
+            ("2106-02-07 06:28:15", 4294967295),
+            ("2106-02-07 06:28:16", 4294967296),
+            ("2262-04-11 23:47:16", 9223372036),
+            ("2400-02-29 12:00:00", 13574606400),
+            ("9999-12-31 23:59:59", 253402300799),
+            ("10000-01-01 00:00:00", 253402300800),
+        ):
+            with self.subTest(time_string=time_string):
+                posix_time_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(posix_time_object._timestamp, expected_timestamp)
+                self.assertIsNone(posix_time_object._time_zone_offset)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        posix_time_object = posix_time.PosixTime(timestamp=1281643591)
-
-        date_time_string = posix_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2010-08-12 20:06:31")
-
-        posix_time_object = posix_time.PosixTime(timestamp=-2208988801)
-
-        date_time_string = posix_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "1899-12-31 23:59:59")
+        for timestamp, expected_date_time_string in (
+            (-62135596800, "0001-01-01 00:00:00"),
+            (-11644473600, "1601-01-01 00:00:00"),
+            (-9223372037, "1677-09-21 00:12:43"),
+            (-2208988801, "1899-12-31 23:59:59"),
+            (-2203891201, "1900-02-28 23:59:59"),
+            (-2203891200, "1900-03-01 00:00:00"),
+            (-2147483649, "1901-12-13 20:45:51"),
+            (-2147483648, "1901-12-13 20:45:52"),
+            (-2, "1969-12-31 23:59:58"),
+            (-1, "1969-12-31 23:59:59"),
+            (0, "1970-01-01 00:00:00"),
+            (951827696, "2000-02-29 12:34:56"),
+            (1281643591, "2010-08-12 20:06:31"),
+            (1281647191, "2010-08-12 21:06:31"),
+            (1709251199, "2024-02-29 23:59:59"),
+            (2147483647, "2038-01-19 03:14:07"),
+            (2147483648, "2038-01-19 03:14:08"),
+            (4107542399, "2100-02-28 23:59:59"),
+            (4107542400, "2100-03-01 00:00:00"),
+            (4294967295, "2106-02-07 06:28:15"),
+            (4294967296, "2106-02-07 06:28:16"),
+            (9223372036, "2262-04-11 23:47:16"),
+            (13574606400, "2400-02-29 12:00:00"),
+            (253402300799, "9999-12-31 23:59:59"),
+            (253402300800, "10000-01-01 00:00:00"),
+            ((1 << 63) - 1, "292277026596-12-04 15:30:07"),
+        ):
+            with self.subTest(timestamp=timestamp):
+                posix_time_object = posix_time.PosixTime(timestamp=timestamp)
+                self.assertEqual(
+                    posix_time_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         posix_time_object = posix_time.PosixTime()
 
@@ -105,11 +159,6 @@ class PosixTimeTest(unittest.TestCase):
 
         posix_time_object = posix_time.PosixTime(timestamp=-62167219201)
         self.assertIsNone(posix_time_object.CopyToDateTimeString())
-
-        posix_time_object = posix_time.PosixTime(timestamp=(1 << 63) - 1)
-        self.assertEqual(
-            posix_time_object.CopyToDateTimeString(), "292277026596-12-04 15:30:07"
-        )
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""
@@ -285,12 +334,54 @@ class PosixTimeInMillisecondsTest(unittest.TestCase):
         self.assertEqual(posix_time_object._timestamp, -11644387200000)
         self.assertIsNone(posix_time_object._time_zone_offset)
 
+        for time_string, expected_timestamp in (
+            ("0001-01-01 00:00:00.000", -62135596800000),
+            ("1677-09-21 00:12:43.145", -9223372036855),
+            ("1969-12-31 23:59:58.123", -1877),
+            ("1969-12-31 23:59:59.750", -250),
+            ("1969-12-31 23:59:59.999", -1),
+            ("1970-01-01 00:00:00.000", 0),
+            ("2000-02-29 12:34:56.789", 951827696789),
+            ("2024-02-29 23:59:59.987", 1709251199987),
+            ("2106-02-07 06:28:15.000", 4294967295000),
+            ("2262-04-11 23:47:16.854", 9223372036854),
+            ("9999-12-31 23:59:59.999", 253402300799999),
+            ("10000-01-01 00:00:00.000", 253402300800000),
+        ):
+            with self.subTest(time_string=time_string):
+                posix_time_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(posix_time_object._timestamp, expected_timestamp)
+                self.assertIsNone(posix_time_object._time_zone_offset)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        posix_time_object = posix_time.PosixTimeInMilliseconds(timestamp=1281643591546)
-
-        date_time_string = posix_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2010-08-12 20:06:31.546")
+        for timestamp, expected_date_time_string in (
+            (-62135596800000, "0001-01-01 00:00:00.000"),
+            (-9223372036855, "1677-09-21 00:12:43.145"),
+            (-2203891200001, "1900-02-28 23:59:59.999"),
+            (-1877, "1969-12-31 23:59:58.123"),
+            (-1000, "1969-12-31 23:59:59.000"),
+            (-250, "1969-12-31 23:59:59.750"),
+            (-1, "1969-12-31 23:59:59.999"),
+            (0, "1970-01-01 00:00:00.000"),
+            (951827696789, "2000-02-29 12:34:56.789"),
+            (1281643591546, "2010-08-12 20:06:31.546"),
+            (1709251199987, "2024-02-29 23:59:59.987"),
+            (2147483647000, "2038-01-19 03:14:07.000"),
+            (4107542399999, "2100-02-28 23:59:59.999"),
+            (4294967295000, "2106-02-07 06:28:15.000"),
+            (9223372036854, "2262-04-11 23:47:16.854"),
+            (253402300799999, "9999-12-31 23:59:59.999"),
+            (253402300800000, "10000-01-01 00:00:00.000"),
+        ):
+            with self.subTest(timestamp=timestamp):
+                posix_time_object = posix_time.PosixTimeInMilliseconds(
+                    timestamp=timestamp
+                )
+                self.assertEqual(
+                    posix_time_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         posix_time_object = posix_time.PosixTimeInMilliseconds()
 
@@ -479,13 +570,51 @@ class PosixTimeInMicrosecondsTest(unittest.TestCase):
         self.assertEqual(posix_time_object._timestamp, -11644387200000000)
         self.assertIsNone(posix_time_object._time_zone_offset)
 
+        for time_string, expected_timestamp in (
+            ("0001-01-01 00:00:00.000000", -62135596800000000),
+            ("1677-09-21 00:12:43.145224", -9223372036854776),
+            ("1969-12-31 23:59:58.123456", -1876544),
+            ("1969-12-31 23:59:59.750000", -250000),
+            ("1969-12-31 23:59:59.999999", -1),
+            ("1970-01-01 00:00:00.000000", 0),
+            ("2000-02-29 12:34:56.789012", 951827696789012),
+            ("2024-02-29 23:59:59.987654", 1709251199987654),
+            ("2262-04-11 23:47:16.854775", 9223372036854775),
+            ("9999-12-31 23:59:59.999999", 253402300799999999),
+            ("10000-01-01 00:00:00.000000", 253402300800000000),
+        ):
+            with self.subTest(time_string=time_string):
+                posix_time_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(posix_time_object._timestamp, expected_timestamp)
+                self.assertIsNone(posix_time_object._time_zone_offset)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        posix_time_object = posix_time.PosixTimeInMicroseconds(
-            timestamp=1281643591546875
-        )
-        date_time_string = posix_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2010-08-12 20:06:31.546875")
+        for timestamp, expected_date_time_string in (
+            (-62135596800000000, "0001-01-01 00:00:00.000000"),
+            (-9223372036854776, "1677-09-21 00:12:43.145224"),
+            (-2203891200000001, "1900-02-28 23:59:59.999999"),
+            (-1876544, "1969-12-31 23:59:58.123456"),
+            (-1000000, "1969-12-31 23:59:59.000000"),
+            (-250000, "1969-12-31 23:59:59.750000"),
+            (-1, "1969-12-31 23:59:59.999999"),
+            (0, "1970-01-01 00:00:00.000000"),
+            (951827696789012, "2000-02-29 12:34:56.789012"),
+            (1281643591546875, "2010-08-12 20:06:31.546875"),
+            (1709251199987654, "2024-02-29 23:59:59.987654"),
+            (4107542399999999, "2100-02-28 23:59:59.999999"),
+            (9223372036854775, "2262-04-11 23:47:16.854775"),
+            (253402300799999999, "9999-12-31 23:59:59.999999"),
+            (253402300800000000, "10000-01-01 00:00:00.000000"),
+        ):
+            with self.subTest(timestamp=timestamp):
+                posix_time_object = posix_time.PosixTimeInMicroseconds(
+                    timestamp=timestamp
+                )
+                self.assertEqual(
+                    posix_time_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         posix_time_object = posix_time.PosixTimeInMicroseconds()
 
@@ -659,13 +788,55 @@ class PosixTimeInNanoSecondsTest(unittest.TestCase):
         self.assertEqual(posix_time_object.timestamp, -11644387200000000000)
         self.assertIsNone(posix_time_object._time_zone_offset)
 
+        for time_string, expected_timestamp in (
+            ("0001-01-01 00:00:00.000000000", -62135596800000000000),
+            ("1677-09-21 00:12:43.145224192", -9223372036854775808),
+            ("1969-12-31 23:59:58.123456789", -1876543211),
+            ("1969-12-31 23:59:59.000000001", -999999999),
+            ("1969-12-31 23:59:59.750000000", -250000000),
+            ("1969-12-31 23:59:59.999999999", -1),
+            ("1970-01-01 00:00:00.000000000", 0),
+            ("1970-01-01 00:00:00.000000001", 1),
+            ("2000-02-29 12:34:56.789012345", 951827696789012345),
+            ("2024-02-29 23:59:59.987654321", 1709251199987654321),
+            ("2262-04-11 23:47:16.854775807", 9223372036854775807),
+            ("9999-12-31 23:59:59.999999999", 253402300799999999999),
+            ("10000-01-01 00:00:00.000000000", 253402300800000000000),
+        ):
+            with self.subTest(time_string=time_string):
+                posix_time_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(posix_time_object.timestamp, expected_timestamp)
+                self.assertIsNone(posix_time_object._time_zone_offset)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        posix_time_object = posix_time.PosixTimeInNanoseconds(
-            timestamp=1281643591987654321
-        )
-        date_time_string = posix_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2010-08-12 20:06:31.987654321")
+        for timestamp, expected_date_time_string in (
+            (-62135596800000000000, "0001-01-01 00:00:00.000000000"),
+            (-9223372036854775808, "1677-09-21 00:12:43.145224192"),
+            (-2203891200000000001, "1900-02-28 23:59:59.999999999"),
+            (-1876543211, "1969-12-31 23:59:58.123456789"),
+            (-1000000000, "1969-12-31 23:59:59.000000000"),
+            (-999999999, "1969-12-31 23:59:59.000000001"),
+            (-250000000, "1969-12-31 23:59:59.750000000"),
+            (-1, "1969-12-31 23:59:59.999999999"),
+            (0, "1970-01-01 00:00:00.000000000"),
+            (1, "1970-01-01 00:00:00.000000001"),
+            (951827696789012345, "2000-02-29 12:34:56.789012345"),
+            (1281643591987654321, "2010-08-12 20:06:31.987654321"),
+            (1709251199987654321, "2024-02-29 23:59:59.987654321"),
+            (4107542399999999999, "2100-02-28 23:59:59.999999999"),
+            (9223372036854775807, "2262-04-11 23:47:16.854775807"),
+            (253402300799999999999, "9999-12-31 23:59:59.999999999"),
+            (253402300800000000000, "10000-01-01 00:00:00.000000000"),
+        ):
+            with self.subTest(timestamp=timestamp):
+                posix_time_object = posix_time.PosixTimeInNanoseconds(
+                    timestamp=timestamp
+                )
+                self.assertEqual(
+                    posix_time_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         posix_time_object = posix_time.PosixTimeInNanoseconds()
 

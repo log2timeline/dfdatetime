@@ -81,18 +81,64 @@ class HFSTimeTest(unittest.TestCase):
         self.assertEqual(hfs_time_object._timestamp, 86400)
         self.assertIsNone(hfs_time_object._time_zone_offset)
 
+        for time_string, expected_timestamp in (
+            ("1904-01-01 00:00:00", 0),
+            ("1904-01-01 00:00:01", 1),
+            ("1904-02-29 12:00:00", 5140800),
+            ("1969-12-31 23:59:59", 2082844799),
+            ("1970-01-01 00:00:00", 2082844800),
+            ("1972-01-20 03:14:07", 2147570047),
+            ("1972-01-20 03:14:08", 2147570048),
+            ("2000-02-29 12:34:56", 3034672496),
+            ("2001-01-01 00:00:00", 3061152000),
+            ("2013-07-08 21:30:45", 3456163845),
+            ("2024-02-29 23:59:59", 3792095999),
+            ("2038-01-19 03:14:07", 4230328447),
+            ("2038-01-19 03:14:08", 4230328448),
+            ("2040-02-06 06:28:14", 4294967294),
+            ("2040-02-06 06:28:15", 4294967295),
+        ):
+            with self.subTest(time_string=time_string):
+                hfs_time_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(hfs_time_object._timestamp, expected_timestamp)
+                self.assertIsNone(hfs_time_object._time_zone_offset)
+
         with self.assertRaises(ValueError):
             hfs_time_object.CopyFromDateTimeString("1600-01-02 00:00:00")
+
+        with self.assertRaises(ValueError):
+            hfs_time_object.CopyFromDateTimeString("2040-02-06 06:28:16")
 
         with self.assertRaises(ValueError):
             hfs_time_object.CopyFromDateTimeString("2040-12-31 00:00:00")
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        hfs_time_object = hfs_time.HFSTime(timestamp=3458215528)
-
-        date_time_string = hfs_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2013-08-01 15:25:28")
+        for timestamp, expected_date_time_string in (
+            (0, "1904-01-01 00:00:00"),
+            (1, "1904-01-01 00:00:01"),
+            (86400, "1904-01-02 00:00:00"),
+            (5140800, "1904-02-29 12:00:00"),
+            (2082844799, "1969-12-31 23:59:59"),
+            (2082844800, "1970-01-01 00:00:00"),
+            (2147570047, "1972-01-20 03:14:07"),
+            (2147570048, "1972-01-20 03:14:08"),
+            (3034672496, "2000-02-29 12:34:56"),
+            (3061152000, "2001-01-01 00:00:00"),
+            (3456163845, "2013-07-08 21:30:45"),
+            (3458215528, "2013-08-01 15:25:28"),
+            (3792095999, "2024-02-29 23:59:59"),
+            (4230328447, "2038-01-19 03:14:07"),
+            (4230328448, "2038-01-19 03:14:08"),
+            (4294967294, "2040-02-06 06:28:14"),
+            (4294967295, "2040-02-06 06:28:15"),
+        ):
+            with self.subTest(timestamp=timestamp):
+                hfs_time_object = hfs_time.HFSTime(timestamp=timestamp)
+                self.assertEqual(
+                    hfs_time_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         hfs_time_object = hfs_time.HFSTime()
 

@@ -296,6 +296,47 @@ class TimeStringParsersTest(unittest.TestCase):
                 "time_zone_offset": -210,
             },
         )
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "2000-02-29T12:34:56.000001+00:00", _ParseDate
+            ),
+            {
+                "year": 2000,
+                "month": 2,
+                "day_of_month": 29,
+                "hours": 12,
+                "minutes": 34,
+                "seconds": 56,
+                "nanoseconds": 1000,
+                "time_zone_offset": 0,
+            },
+        )
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "2020-06-15T14-05:00", _ParseDate
+            ),
+            {
+                "year": 2020,
+                "month": 6,
+                "day_of_month": 15,
+                "hours": 14,
+                "time_zone_offset": -300,
+            },
+        )
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "2020-06-15T12:00:00-00:45", _ParseDate
+            ),
+            {
+                "year": 2020,
+                "month": 6,
+                "day_of_month": 15,
+                "hours": 12,
+                "minutes": 0,
+                "seconds": 0,
+                "time_zone_offset": -45,
+            },
+        )
 
         with self.assertRaises(ValueError):
             time_string_parsers.ParseDateTimeStringISO8601("", _ParseDate)
@@ -356,6 +397,28 @@ class TimeStringParsersTest(unittest.TestCase):
             },
         )
 
+        # Military and UT zones, sub-hour offsets, and optional weekday/seconds.
+        for time_string, year_digits, expected_tz in (
+            ("01 Jan 80 00:00 UT", 2, 0),
+            ("Tue, 10 May 88 10:20:30 Z", 2, 0),
+            ("Tue, 10 May 88 09:20:30 A", 2, -60),
+            ("Mon, 09 May 88 22:20:30 M", 2, -720),
+            ("Tue, 10 May 88 11:20:30 N", 2, 60),
+            ("Tue, 10 May 88 22:20:30 Y", 2, 720),
+            ("Mon, 15 Jun 92 12:00:00 -0045", 2, -45),
+            ("Wed, 5 Jan 2000 08:09:10 GMT", 4, 0),
+            ("25 Dec 2015 18:00:00 +0100", 4, 60),
+            ("Sun, 01 Apr 2018 12:34 GMT", 4, 0),
+            ("Fri, 01 Mar 2024 04:46:23 +0545", 4, 345),
+            ("Wed, 01 Jan 2025 00:00:00 +1400", 4, 840),
+            ("Tue, 31 Dec 2024 23:59:59 -1200", 4, -720),
+        ):
+            with self.subTest(time_string=time_string):
+                date_dict = time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                    time_string, year_digits
+                )
+                self.assertEqual(date_dict["time_zone_offset"], expected_tz)
+
         with self.assertRaises(ValueError):
             time_string_parsers.ParseDateTimeStringRFC822Or1123("", 4)
 
@@ -396,6 +459,24 @@ class TimeStringParsersTest(unittest.TestCase):
                 "time_zone_offset": 0,
             },
         )
+
+        # RFC 2822 section 4.3 obsolete 2-digit/3-digit year rules and folding
+        # whitespace.
+        for time_string, expected_year, expected_tz in (
+            ("Sun, 01 Jan 50 00:00:00 +0000", 1950, 0),
+            ("Wed, 31 Dec 69 23:59:59 +0000", 1969, 0),
+            ("Fri, 31 Dec 99 23:59:59 +0000", 1999, 0),
+            ("Sat, 01 Jan 00 00:00:00 +0000", 2000, 0),
+            ("Sat, 01 Jan 100 00:00:00 +0000", 2000, 0),
+            ("Fri, 31 Dec 49 23:59:59 +0000", 2049, 0),
+            ("Thu,  12\tAug   2010\t 21:06:31  +0000", 2010, 0),
+            ("Mon, 15 Jun 2020 12:00:00 -0045", 2020, -45),
+            ("Mon, 15 Jun 2020 12:00:00 +0030", 2020, 30),
+        ):
+            with self.subTest(time_string=time_string):
+                date_dict = time_string_parsers.ParseDateTimeStringRFC2822(time_string)
+                self.assertEqual(date_dict["year"], expected_year)
+                self.assertEqual(date_dict["time_zone_offset"], expected_tz)
 
         with self.assertRaises(ValueError):
             time_string_parsers.ParseDateTimeStringRFC2822("")

@@ -1061,6 +1061,130 @@ class TimeElementsTest(unittest.TestCase):
             "2010-08-12T20:06:00+05:30",
         )
 
+        for time_string, expected_tuple, expected_tz, expected_iso in (
+            (
+                "0001-01-01T00:00:00+00:00",
+                (1, 1, 1, 0, 0, 0),
+                0,
+                "0001-01-01T00:00:00+00:00",
+            ),
+            (
+                "1900-02-28T23:59:59+00:00",
+                (1900, 2, 28, 23, 59, 59),
+                0,
+                "1900-02-28T23:59:59+00:00",
+            ),
+            (
+                "1969-12-31T23:30:00-01:00",
+                (1969, 12, 31, 23, 30, 0),
+                -60,
+                "1969-12-31T23:30:00-01:00",
+            ),
+            (
+                "1970-01-01T00:00:00Z",
+                (1970, 1, 1, 0, 0, 0),
+                0,
+                "1970-01-01T00:00:00+00:00",
+            ),
+            (
+                "1970-01-01T00:30:00+01:00",
+                (1970, 1, 1, 0, 30, 0),
+                60,
+                "1970-01-01T00:30:00+01:00",
+            ),
+            (
+                "2000-02-29T12:34:56.000001+00:00",
+                (2000, 2, 29, 12, 34, 56),
+                0,
+                "2000-02-29T12:34:56+00:00",
+            ),
+            (
+                "2020-06-15T12:00:00-00:45",
+                (2020, 6, 15, 12, 0, 0),
+                -45,
+                "2020-06-15T12:00:00-00:45",
+            ),
+            (
+                "2020-06-15T12:00:00+00:30",
+                (2020, 6, 15, 12, 0, 0),
+                30,
+                "2020-06-15T12:00:00+00:30",
+            ),
+            (
+                "2020-06-15T14:30+02:00",
+                (2020, 6, 15, 14, 30, 0),
+                120,
+                "2020-06-15T14:30:00+02:00",
+            ),
+            (
+                "2020-06-15T14-05:00",
+                (2020, 6, 15, 14, 0, 0),
+                -300,
+                "2020-06-15T14:00:00-05:00",
+            ),
+            (
+                "2023-11-05T01:30:00-03:30",
+                (2023, 11, 5, 1, 30, 0),
+                -210,
+                "2023-11-05T01:30:00-03:30",
+            ),
+            (
+                "2024-02-29T23:59:59Z",
+                (2024, 2, 29, 23, 59, 59),
+                0,
+                "2024-02-29T23:59:59+00:00",
+            ),
+            (
+                "2024-03-01T04:46:23.123456+05:45",
+                (2024, 3, 1, 4, 46, 23),
+                345,
+                "2024-03-01T04:46:23+05:45",
+            ),
+            (
+                "2024-12-31T23:59:59-12:00",
+                (2024, 12, 31, 23, 59, 59),
+                -720,
+                "2024-12-31T23:59:59-12:00",
+            ),
+            (
+                "2025-01-01T00:00:00+14:00",
+                (2025, 1, 1, 0, 0, 0),
+                840,
+                "2025-01-01T00:00:00+14:00",
+            ),
+            (
+                "2100-03-01T00:00:00+00:00",
+                (2100, 3, 1, 0, 0, 0),
+                0,
+                "2100-03-01T00:00:00+00:00",
+            ),
+            (
+                "9999-12-31T23:59:59.999999+00:00",
+                (9999, 12, 31, 23, 59, 59),
+                0,
+                "9999-12-31T23:59:59+00:00",
+            ),
+        ):
+            with self.subTest(time_string=time_string):
+                time_elements_object.CopyFromStringISO8601(time_string)
+                self.assertEqual(
+                    time_elements_object._time_elements_tuple, expected_tuple
+                )
+                self.assertEqual(time_elements_object._time_zone_offset, expected_tz)
+                self.assertEqual(
+                    time_elements_object.CopyToDateTimeStringISO8601(), expected_iso
+                )
+
+        # Verify POSIX-epoch crossing offsets normalize to the expected UTC instants.
+        time_elements_object.CopyFromStringISO8601("1969-12-31T23:30:00-01:00")
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(), decimal.Decimal("1800")
+        )
+        time_elements_object.CopyFromStringISO8601("1970-01-01T00:30:00+01:00")
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(), decimal.Decimal("-1800")
+        )
+
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
 
@@ -1094,6 +1218,31 @@ class TimeElementsTest(unittest.TestCase):
         self.assertEqual(time_elements_object._number_of_seconds, 393422229)
         self.assertEqual(time_elements_object._time_zone_offset, 0)
 
+        for time_string, expected_tuple, expected_tz in (
+            ("Wed, 31 Dec 69 23:59:59 GMT", (1969, 12, 31, 23, 59, 59), 0),
+            ("Thu, 1 Jan 70 00:00:00 -0530", (1970, 1, 1, 0, 0, 0), -330),
+            ("01 Jan 80 00:00 UT", (1980, 1, 1, 0, 0, 0), 0),
+            ("13 Aug 82 15:30 GMT", (1982, 8, 13, 15, 30, 0), 0),
+            ("Fri, 13 Aug 82 15:30:45 GMT", (1982, 8, 13, 15, 30, 45), 0),
+            ("20 Jan 85 09:15 EST", (1985, 1, 20, 9, 15, 0), -300),
+            ("Tue, 10 May 88 10:20:30 Z", (1988, 5, 10, 10, 20, 30), 0),
+            ("Tue, 10 May 88 09:20:30 A", (1988, 5, 10, 9, 20, 30), -60),
+            ("Mon, 09 May 88 22:20:30 M", (1988, 5, 9, 22, 20, 30), -720),
+            ("Tue, 10 May 88 11:20:30 N", (1988, 5, 10, 11, 20, 30), 60),
+            ("Tue, 10 May 88 22:20:30 Y", (1988, 5, 10, 22, 20, 30), 720),
+            ("Mon, 15 Jun 92 12:00:00 -0045", (1992, 6, 15, 12, 0, 0), -45),
+            ("18 Nov 95 22:45 +0200", (1995, 11, 18, 22, 45, 0), 120),
+            ("Thu, 29 Feb 96 23:59:59 +0200", (1996, 2, 29, 23, 59, 59), 120),
+            ("Sun, 04 Jul 99 12:00:59 PDT", (1999, 7, 4, 12, 0, 59), -420),
+            ("Fri, 31 Dec 99 23:59:59 GMT", (1999, 12, 31, 23, 59, 59), 0),
+        ):
+            with self.subTest(time_string=time_string):
+                time_elements_object.CopyFromStringRFC822(time_string)
+                self.assertEqual(
+                    time_elements_object._time_elements_tuple, expected_tuple
+                )
+                self.assertEqual(time_elements_object._time_zone_offset, expected_tz)
+
     def testCopyFromStringRFC1123(self):
         """Tests the CopyFromStringRFC1123 function."""
         time_elements_object = time_elements.TimeElements()
@@ -1106,6 +1255,33 @@ class TimeElementsTest(unittest.TestCase):
         self.assertEqual(time_elements_object._number_of_seconds, 393422229)
         self.assertEqual(time_elements_object._time_zone_offset, 0)
 
+        for time_string, expected_tuple, expected_tz in (
+            ("Thu, 01 Mar 1900 00:00:00 GMT", (1900, 3, 1, 0, 0, 0), 0),
+            ("Wed, 31 Dec 1969 23:59:59 GMT", (1969, 12, 31, 23, 59, 59), 0),
+            ("Thu, 01 Jan 1970 00:00:00 GMT", (1970, 1, 1, 0, 0, 0), 0),
+            ("Thu, 01 Jan 1970 00:00:00 UT", (1970, 1, 1, 0, 0, 0), 0),
+            ("Wed, 5 Jan 2000 08:09:10 GMT", (2000, 1, 5, 8, 9, 10), 0),
+            ("Tue, 29 Feb 2000 12:34:56 GMT", (2000, 2, 29, 12, 34, 56), 0),
+            ("Thu, 12 Aug 2010 21:06:31 GMT", (2010, 8, 12, 21, 6, 31), 0),
+            ("25 Dec 2015 18:00:00 +0100", (2015, 12, 25, 18, 0, 0), 60),
+            ("Fri, 15 Jan 2016 10:20:30 EST", (2016, 1, 15, 10, 20, 30), -300),
+            ("Sun, 01 Apr 2018 12:34 GMT", (2018, 4, 1, 12, 34, 0), 0),
+            ("Mon, 15 Jun 2020 12:00:00 -0045", (2020, 6, 15, 12, 0, 0), -45),
+            ("Mon, 15 Jun 2020 14:30:00 +0100", (2020, 6, 15, 14, 30, 0), 60),
+            ("Sun, 01 Jan 2023 00:00:00 Z", (2023, 1, 1, 0, 0, 0), 0),
+            ("Thu, 29 Feb 2024 23:59:59 -0800", (2024, 2, 29, 23, 59, 59), -480),
+            ("Fri, 01 Mar 2024 04:46:23 +0545", (2024, 3, 1, 4, 46, 23), 345),
+            ("Tue, 31 Dec 2024 23:59:59 -1200", (2024, 12, 31, 23, 59, 59), -720),
+            ("Wed, 01 Jan 2025 00:00:00 +1400", (2025, 1, 1, 0, 0, 0), 840),
+            ("Mon, 01 Mar 2100 00:00:00 GMT", (2100, 3, 1, 0, 0, 0), 0),
+        ):
+            with self.subTest(time_string=time_string):
+                time_elements_object.CopyFromStringRFC1123(time_string)
+                self.assertEqual(
+                    time_elements_object._time_elements_tuple, expected_tuple
+                )
+                self.assertEqual(time_elements_object._time_zone_offset, expected_tz)
+
     def testCopyFromStringRFC2822(self):
         """Tests the CopyFromStringRFC2822 function."""
         time_elements_object = time_elements.TimeElements()
@@ -1117,6 +1293,40 @@ class TimeElementsTest(unittest.TestCase):
         )
         self.assertEqual(time_elements_object._number_of_seconds, 393422229)
         self.assertEqual(time_elements_object._time_zone_offset, -300)
+
+        for time_string, expected_tuple, expected_tz in (
+            ("Thu, 01 Mar 1900 00:00:00 +0000", (1900, 3, 1, 0, 0, 0), 0),
+            ("Sun, 01 Jan 50 00:00:00 +0000", (1950, 1, 1, 0, 0, 0), 0),
+            ("Sun, 20 Jul 1969 16:17:40 -0500", (1969, 7, 20, 16, 17, 40), -300),
+            ("Wed, 31 Dec 69 23:59:59 +0000", (1969, 12, 31, 23, 59, 59), 0),
+            ("Thu, 01 Jan 1970 00:00:00 +0000", (1970, 1, 1, 0, 0, 0), 0),
+            ("Fri, 31 Dec 99 23:59:59 +0000", (1999, 12, 31, 23, 59, 59), 0),
+            ("Sat, 01 Jan 00 00:00:00 +0000", (2000, 1, 1, 0, 0, 0), 0),
+            ("Sat, 01 Jan 100 00:00:00 +0000", (2000, 1, 1, 0, 0, 0), 0),
+            ("Wed, 05 Jan 2000 08:09:10 -0800", (2000, 1, 5, 8, 9, 10), -480),
+            ("Tue, 29 Feb 2000 12:34:56 +0000", (2000, 2, 29, 12, 34, 56), 0),
+            ("Thu, 12 Aug 2010 21:06:31 +0000", (2010, 8, 12, 21, 6, 31), 0),
+            ("Thu, 12 Aug 2010 21:06:31 GMT", (2010, 8, 12, 21, 6, 31), 0),
+            ("Thu,  12\tAug   2010\t 21:06:31  +0000", (2010, 8, 12, 21, 6, 31), 0),
+            ("12 Aug 2010 21:06 +0200", (2010, 8, 12, 21, 6, 0), 120),
+            ("Mon, 15 Jun 2020 12:00:00 -0045", (2020, 6, 15, 12, 0, 0), -45),
+            ("Mon, 15 Jun 2020 12:00:00 +0030", (2020, 6, 15, 12, 0, 0), 30),
+            ("Mon, 15 Jun 2020 14:30:00 +0200", (2020, 6, 15, 14, 30, 0), 120),
+            ("Sun, 14 Nov 2021 10:02:29 -0800 (PST)", (2021, 11, 14, 10, 2, 29), -480),
+            ("Sun, 05 Nov 2023 01:30:15 -0330", (2023, 11, 5, 1, 30, 15), -210),
+            ("Thu, 29 Feb 2024 23:59:59 +0545", (2024, 2, 29, 23, 59, 59), 345),
+            ("Tue, 31 Dec 2024 23:59:59 -1200", (2024, 12, 31, 23, 59, 59), -720),
+            ("Wed, 01 Jan 2025 00:00:00 +1400", (2025, 1, 1, 0, 0, 0), 840),
+            ("Fri, 31 Dec 49 23:59:59 +0000", (2049, 12, 31, 23, 59, 59), 0),
+            ("Mon, 01 Mar 2100 00:00:00 +0000", (2100, 3, 1, 0, 0, 0), 0),
+            ("Fri, 31 Dec 9999 23:59:59 +0000", (9999, 12, 31, 23, 59, 59), 0),
+        ):
+            with self.subTest(time_string=time_string):
+                time_elements_object.CopyFromStringRFC2822(time_string)
+                self.assertEqual(
+                    time_elements_object._time_elements_tuple, expected_tuple
+                )
+                self.assertEqual(time_elements_object._time_zone_offset, expected_tz)
 
     def testCopyFromStringTuple(self):
         """Tests the CopyFromStringTuple function."""
@@ -1952,6 +2162,40 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
             "2010-08-12T20:06:00.000+05:30",
         )
 
+        for time_string, expected_ms, expected_tz, expected_iso in (
+            (
+                "2010-08-12T21:06:31.546+00:00",
+                546,
+                0,
+                "2010-08-12T21:06:31.546+00:00",
+            ),
+            (
+                "2024-03-01T04:46:23.123456+05:45",
+                123,
+                345,
+                "2024-03-01T04:46:23.123+05:45",
+            ),
+            (
+                "2000-02-29T12:34:56.000001+00:00",
+                0,
+                0,
+                "2000-02-29T12:34:56.000+00:00",
+            ),
+            (
+                "9999-12-31T23:59:59.999999+00:00",
+                999,
+                0,
+                "9999-12-31T23:59:59.999+00:00",
+            ),
+        ):
+            with self.subTest(time_string=time_string):
+                time_elements_object.CopyFromStringISO8601(time_string)
+                self.assertEqual(time_elements_object.milliseconds, expected_ms)
+                self.assertEqual(time_elements_object._time_zone_offset, expected_tz)
+                self.assertEqual(
+                    time_elements_object.CopyToDateTimeStringISO8601(), expected_iso
+                )
+
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
 
@@ -2420,6 +2664,40 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
             "2010-08-12T20:06:00.000000+05:30",
         )
 
+        for time_string, expected_us, expected_tz, expected_iso in (
+            (
+                "2010-08-12T21:06:31.546+00:00",
+                546000,
+                0,
+                "2010-08-12T21:06:31.546000+00:00",
+            ),
+            (
+                "2024-03-01T04:46:23.123456+05:45",
+                123456,
+                345,
+                "2024-03-01T04:46:23.123456+05:45",
+            ),
+            (
+                "2000-02-29T12:34:56.000001+00:00",
+                1,
+                0,
+                "2000-02-29T12:34:56.000001+00:00",
+            ),
+            (
+                "9999-12-31T23:59:59.999999+00:00",
+                999999,
+                0,
+                "9999-12-31T23:59:59.999999+00:00",
+            ),
+        ):
+            with self.subTest(time_string=time_string):
+                time_elements_object.CopyFromStringISO8601(time_string)
+                self.assertEqual(time_elements_object.microseconds, expected_us)
+                self.assertEqual(time_elements_object._time_zone_offset, expected_tz)
+                self.assertEqual(
+                    time_elements_object.CopyToDateTimeStringISO8601(), expected_iso
+                )
+
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)
 
@@ -2868,6 +3146,40 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
             time_elements_object.CopyToDateTimeStringISO8601(),
             "2010-08-12T20:06:00.000000000+05:30",
         )
+
+        for time_string, expected_ns, expected_tz, expected_iso in (
+            (
+                "2010-08-12T21:06:31.546+00:00",
+                546000000,
+                0,
+                "2010-08-12T21:06:31.546000000+00:00",
+            ),
+            (
+                "2024-03-01T04:46:23.123456+05:45",
+                123456000,
+                345,
+                "2024-03-01T04:46:23.123456000+05:45",
+            ),
+            (
+                "2000-02-29T12:34:56.000001+00:00",
+                1000,
+                0,
+                "2000-02-29T12:34:56.000001000+00:00",
+            ),
+            (
+                "9999-12-31T23:59:59.999999+00:00",
+                999999000,
+                0,
+                "9999-12-31T23:59:59.999999000+00:00",
+            ),
+        ):
+            with self.subTest(time_string=time_string):
+                time_elements_object.CopyFromStringISO8601(time_string)
+                self.assertEqual(time_elements_object.nanoseconds, expected_ns)
+                self.assertEqual(time_elements_object._time_zone_offset, expected_tz)
+                self.assertEqual(
+                    time_elements_object.CopyToDateTimeStringISO8601(), expected_iso
+                )
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601(None)

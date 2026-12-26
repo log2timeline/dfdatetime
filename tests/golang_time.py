@@ -146,7 +146,7 @@ class GolangTest(unittest.TestCase):
         # Version 2 sub-minute time zone offset seconds are honored, and ISO 8601
         # formats the exact UTC instant rather than dropping the seconds offset.
         for (
-            hex_timestamp,
+            hexadecimal_timestamp,
             expected_date_time_string,
             expected_iso8601_string,
             expected_normalized,
@@ -176,9 +176,9 @@ class GolangTest(unittest.TestCase):
                 decimal.Decimal("1718452800"),
             ),
         ):
-            with self.subTest(hex_timestamp=hex_timestamp):
+            with self.subTest(hexadecimal_timestamp=hexadecimal_timestamp):
                 golang_time_object = golang_time.GolangTime(
-                    golang_timestamp=bytes.fromhex(hex_timestamp)
+                    golang_timestamp=bytes.fromhex(hexadecimal_timestamp)
                 )
                 self.assertEqual(
                     golang_time_object.CopyToDateTimeString(),
@@ -378,7 +378,7 @@ class GolangTest(unittest.TestCase):
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""
-        for hex_timestamp, expected_iso8601_string in (
+        for hexadecimal_timestamp, expected_iso8601_string in (
             ("01000000000000000000000000ffff", "0001-01-01T00:00:00.000000000+00:00"),
             ("01fffffffffffff1f000000000003c", "0001-01-01T00:00:00.000000000+01:00"),
             ("010000000e7791f6ff00000000ffff", "1969-12-31T23:59:59.000000000+00:00"),
@@ -399,9 +399,9 @@ class GolangTest(unittest.TestCase):
             ("01000000497786387f3b9ac9ffffff", "9999-12-31T23:59:59.999999999+00:00"),
             ("01000000497786388000000000ffff", "10000-01-01T00:00:00.000000000+00:00"),
         ):
-            with self.subTest(hex_timestamp=hex_timestamp):
+            with self.subTest(hexadecimal_timestamp=hexadecimal_timestamp):
                 golang_time_object = golang_time.GolangTime(
-                    golang_timestamp=bytes.fromhex(hex_timestamp)
+                    golang_timestamp=bytes.fromhex(hexadecimal_timestamp)
                 )
                 self.assertEqual(
                     golang_time_object.CopyToDateTimeStringISO8601(),

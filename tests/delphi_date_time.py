@@ -158,9 +158,7 @@ class DelphiDateTimeTest(unittest.TestCase):
         ):
             with self.subTest(time_string=time_string):
                 delphi_date_time_object.CopyFromDateTimeString(time_string)
-                self.assertEqual(
-                    delphi_date_time_object._timestamp, expected_timestamp
-                )
+                self.assertEqual(delphi_date_time_object._timestamp, expected_timestamp)
                 self.assertIsNone(delphi_date_time_object._time_zone_offset)
 
         delphi_date_time_object = DelphiDateTimeInvalidYear()

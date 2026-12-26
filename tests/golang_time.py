@@ -145,18 +145,53 @@ class GolangTest(unittest.TestCase):
 
         # Version 2 sub-minute time zone offset seconds are honored, and ISO 8601
         # formats the exact UTC instant rather than dropping the seconds offset.
-        golang_timestamp = struct.pack(">Bqihb", 2, 63772480949, 0, 60, 30)
-        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
-        self.assertEqual(
-            golang_time_object.CopyToDateTimeString(), "2021-11-14 11:02:59.000000000"
-        )
-        self.assertEqual(
-            golang_time_object.CopyToDateTimeStringISO8601(),
-            "2021-11-14T10:02:29.000000000+00:00",
-        )
-        self.assertEqual(
-            golang_time_object._GetNormalizedTimestamp(), decimal.Decimal("1636884149")
-        )
+        for (
+            hex_timestamp,
+            expected_date_time_string,
+            expected_iso8601_string,
+            expected_normalized,
+        ) in (
+            (
+                "020000000ed922d5b500000000003c1e",
+                "2021-11-14 11:02:59.000000000",
+                "2021-11-14T10:02:29.000000000+00:00",
+                decimal.Decimal("1636884149"),
+            ),
+            (
+                "020000000eddff4bb93ade68b1ffe2d3",
+                "2024-06-15 08:15:00.987654321",
+                "2024-06-15T08:45:45.987654321+00:00",
+                decimal.Decimal("1718441145.987654321"),
+            ),
+            (
+                "020000000eddff79400000000000003b",
+                "2024-06-15 12:00:59.000000000",
+                "2024-06-15T12:00:00.000000000+00:00",
+                decimal.Decimal("1718452800"),
+            ),
+            (
+                "020000000eddff7940000000000000c5",
+                "2024-06-15 11:59:01.000000000",
+                "2024-06-15T12:00:00.000000000+00:00",
+                decimal.Decimal("1718452800"),
+            ),
+        ):
+            with self.subTest(hex_timestamp=hex_timestamp):
+                golang_time_object = golang_time.GolangTime(
+                    golang_timestamp=bytes.fromhex(hex_timestamp)
+                )
+                self.assertEqual(
+                    golang_time_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
+                self.assertEqual(
+                    golang_time_object.CopyToDateTimeStringISO8601(),
+                    expected_iso8601_string,
+                )
+                self.assertEqual(
+                    golang_time_object._GetNormalizedTimestamp(),
+                    expected_normalized,
+                )
 
     def testTimeZoneOffsetOverride(self):
         """Tests changing the offset of a decoded timestamp."""
@@ -279,6 +314,27 @@ class GolangTest(unittest.TestCase):
             bytes.fromhex("010000000eafffdac121d95050003c"),
         )
 
+        for time_string, expected_hex in (
+            ("0001-01-01 00:00:00+01:00", "01fffffffffffff1f000000000003c"),
+            ("1969-12-31 16:00:00-08:00", "010000000e7791f70000000000fe20"),
+            ("1969-12-31 23:30:00-01:00", "010000000e7791fe0800000000ffc4"),
+            ("1970-01-01 00:30:00+01:00", "010000000e7791eff800000000003c"),
+            ("1970-01-01 00:00:00.000000001", "010000000e7791f70000000001ffff"),
+            ("2000-02-29 12:34:56.789012345", "010000000eb04db3f02f075f79ffff"),
+            ("2024-03-01 04:46:23.123456789+05:45", "010000000edd7303c3075bcd150159"),
+            ("2025-01-01 00:00:00+14:00", "010000000edf05b7a0000000000348"),
+            ("2024-12-31 23:59:59.999999999-12:00", "010000000edf07253f3b9ac9fffd30"),
+            ("2038-01-19 03:14:07", "010000000ef791f6ff00000000ffff"),
+            ("2038-01-19 03:14:08", "010000000ef791f70000000000ffff"),
+            ("9999-12-31 23:59:59.999999999", "01000000497786387f3b9ac9ffffff"),
+            ("10000-01-01 00:00:00", "01000000497786388000000000ffff"),
+        ):
+            with self.subTest(time_string=time_string):
+                golang_time_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(
+                    golang_time_object.golang_timestamp, bytes.fromhex(expected_hex)
+                )
+
         # Test with invalid date string.
         with self.assertRaises(ValueError):
             golang_time_object.CopyFromDateTimeString("0001:01-01 00:01:00")
@@ -319,6 +375,38 @@ class GolangTest(unittest.TestCase):
         golang_time_object = golang_time.GolangTime()
         date_time_string = golang_time_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
+
+    def testCopyToDateTimeStringISO8601(self):
+        """Tests the CopyToDateTimeStringISO8601 function."""
+        for hex_timestamp, expected_iso8601_string in (
+            ("01000000000000000000000000ffff", "0001-01-01T00:00:00.000000000+00:00"),
+            ("01fffffffffffff1f000000000003c", "0001-01-01T00:00:00.000000000+01:00"),
+            ("010000000e7791f6ff00000000ffff", "1969-12-31T23:59:59.000000000+00:00"),
+            ("010000000e7791f70000000000ffff", "1970-01-01T00:00:00.000000000+00:00"),
+            ("010000000e7791f70000000001ffff", "1970-01-01T00:00:00.000000001+00:00"),
+            ("010000000e7791f70000000000fe20", "1969-12-31T16:00:00.000000000-08:00"),
+            ("010000000e7791fe0800000000ffc4", "1969-12-31T23:30:00.000000000-01:00"),
+            ("010000000e7791eff800000000003c", "1970-01-01T00:30:00.000000000+01:00"),
+            ("010000000eafffe8d121d95050ffff", "2000-01-01T12:23:45.567890000+00:00"),
+            ("010000000eafffdac121d95050003c", "2000-01-01T12:23:45.567890000+01:00"),
+            ("010000000eb04db3f02f075f79ffff", "2000-02-29T12:34:56.789012345+00:00"),
+            ("010000000ed922d5b52a627fec0000", "2021-11-14T10:02:29.711098348+00:00"),
+            ("010000000edd7303c3075bcd150159", "2024-03-01T04:46:23.123456789+05:45"),
+            ("010000000edf05b7a0000000000348", "2025-01-01T00:00:00.000000000+14:00"),
+            ("010000000edf07253f3b9ac9fffd30", "2024-12-31T23:59:59.999999999-12:00"),
+            ("010000000ef791f6ff00000000ffff", "2038-01-19T03:14:07.000000000+00:00"),
+            ("010000000ef791f70000000000ffff", "2038-01-19T03:14:08.000000000+00:00"),
+            ("01000000497786387f3b9ac9ffffff", "9999-12-31T23:59:59.999999999+00:00"),
+            ("01000000497786388000000000ffff", "10000-01-01T00:00:00.000000000+00:00"),
+        ):
+            with self.subTest(hex_timestamp=hex_timestamp):
+                golang_time_object = golang_time.GolangTime(
+                    golang_timestamp=bytes.fromhex(hex_timestamp)
+                )
+                self.assertEqual(
+                    golang_time_object.CopyToDateTimeStringISO8601(),
+                    expected_iso8601_string,
+                )
 
     def testCopyToSerializableDict(self):
         """Test the CopyToSerializableDict function."""

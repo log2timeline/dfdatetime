@@ -106,31 +106,63 @@ class OLEAutomationDateTest(unittest.TestCase):
         ole_automation_date_object.CopyFromDateTimeString("1899-12-29")
         self.assertEqual(ole_automation_date_object._timestamp, -1.0)
 
+        for time_string, expected_timestamp in (
+            ("0100-01-01 00:00:00", -657434.0),
+            ("0100-01-01 23:59:59", -657434.9999884259),
+            ("1601-01-01 00:00:00", -109205.0),
+            ("1899-12-18 12:00:00", -12.5),
+            ("1899-12-30 00:00:00", 0.0),
+            ("1899-12-30 06:00:00", 0.25),
+            ("1899-12-31 00:00:00", 1.0),
+            ("1900-03-01 00:00:00", 61.0),
+            ("1970-01-01 00:00:00", 25569.0),
+            ("2100-03-01 00:00:00", 73110.0),
+            ("9999-12-31 23:59:59", 2958465.999988426),
+        ):
+            with self.subTest(time_string=time_string):
+                ole_automation_date_object.CopyFromDateTimeString(time_string)
+                self.assertEqual(
+                    ole_automation_date_object._timestamp, expected_timestamp
+                )
+                self.assertIsNone(ole_automation_date_object._time_zone_offset)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
-        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
-            timestamp=43044.480556
-        )
-        date_time_string = ole_automation_date_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2017-11-05 11:32:00.038400")
-
-        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
-            timestamp=-0.25
-        )
-        date_time_string = ole_automation_date_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "1899-12-30 06:00:00.000000")
-
-        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
-            timestamp=-1.25
-        )
-        date_time_string = ole_automation_date_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "1899-12-29 06:00:00.000000")
-
-        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
-            timestamp=-12.5
-        )
-        date_time_string = ole_automation_date_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "1899-12-18 12:00:00.000000")
+        for timestamp, expected_date_time_string in (
+            (-657434.9999884259, "0100-01-01 23:59:58.999992"),
+            (-657434, "0100-01-01 00:00:00.000000"),
+            (-109205, "1601-01-01 00:00:00.000000"),
+            (-12.5, "1899-12-18 12:00:00.000000"),
+            (-1.999988425925926, "1899-12-29 23:59:59.000000"),
+            (-1.75, "1899-12-29 18:00:00.000000"),
+            (-1.25, "1899-12-29 06:00:00.000000"),
+            (-1.000011574074074, "1899-12-29 00:00:01.000000"),
+            (-1, "1899-12-29 00:00:00.000000"),
+            (-0.25, "1899-12-30 06:00:00.000000"),
+            (0, "1899-12-30 00:00:00.000000"),
+            (1.1574074074074073e-05, "1899-12-30 00:00:01.000000"),
+            (0.25, "1899-12-30 06:00:00.000000"),
+            (0.999988425925926, "1899-12-30 23:59:59.000000"),
+            (1, "1899-12-31 00:00:00.000000"),
+            (2, "1900-01-01 00:00:00.000000"),
+            (60.99998842592593, "1900-02-28 23:59:59.000000"),
+            (61, "1900-03-01 00:00:00.000000"),
+            (25569, "1970-01-01 00:00:00.000000"),
+            (36585.52425925926, "2000-02-29 12:34:56.000000"),
+            (43044.48055555556, "2017-11-05 11:32:00.000000"),
+            (43044.480556, "2017-11-05 11:32:00.038400"),
+            (45351.99998842592, "2024-02-29 23:59:59.000000"),
+            (73110, "2100-03-01 00:00:00.000000"),
+            (2958465.999988426, "9999-12-31 23:59:59.000000"),
+        ):
+            with self.subTest(timestamp=timestamp):
+                ole_automation_date_object = ole_automation_date.OLEAutomationDate(
+                    timestamp=timestamp
+                )
+                self.assertEqual(
+                    ole_automation_date_object.CopyToDateTimeString(),
+                    expected_date_time_string,
+                )
 
         ole_automation_date_object = ole_automation_date.OLEAutomationDate()
 

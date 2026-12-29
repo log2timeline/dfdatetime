@@ -120,12 +120,6 @@ class DateTimeValues:
             other._GetNormalizedTimestamp()
         )  # pylint: disable=protected-access
 
-        if normalized_timestamp is None and other_normalized_timestamp is not None:
-            return False
-
-        if normalized_timestamp is not None and other_normalized_timestamp is None:
-            return False
-
         return normalized_timestamp == other_normalized_timestamp
 
     def __ge__(self, other):
@@ -191,13 +185,13 @@ class DateTimeValues:
         return normalized_timestamp > other_normalized_timestamp
 
     def __le__(self, other):
-        """Determines if the date time values are greater than or equal to other.
+        """Determines if the date time values are less than or equal to other.
 
         Args:
           other (DateTimeValues): date time values to compare against.
 
         Returns:
-          bool: True if the date time values are greater than or equal to other.
+          bool: True if the date time values are less than or equal to other.
 
         Raises:
           ValueError: if other is not an instance of DateTimeValues.
@@ -251,34 +245,6 @@ class DateTimeValues:
             return False
 
         return normalized_timestamp < other_normalized_timestamp
-
-    def __ne__(self, other):
-        """Determines if the date time values are not equal to other.
-
-        Args:
-          other (DateTimeValues): date time values to compare against.
-
-        Returns:
-          bool: True if the date time values are not equal to other.
-        """
-        if not isinstance(other, DateTimeValues):
-            return True
-
-        if getattr(other, "_SORT_ORDER", None) is not None:
-            return NotImplemented
-
-        normalized_timestamp = self._GetNormalizedTimestamp()
-        other_normalized_timestamp = (
-            other._GetNormalizedTimestamp()
-        )  # pylint: disable=protected-access
-
-        if normalized_timestamp is None and other_normalized_timestamp is not None:
-            return True
-
-        if normalized_timestamp is not None and other_normalized_timestamp is None:
-            return True
-
-        return normalized_timestamp != other_normalized_timestamp
 
     @property
     def is_delta(self):
@@ -453,7 +419,7 @@ class DateTimeValues:
             raise ValueError(f"Minutes value: {minutes:d} out of bounds.")
 
         seconds = time_string_parsers.ParseDigits(
-            time_string[6:8], "Unable to parse day of seconds."
+            time_string[6:8], "Unable to parse seconds."
         )
 
         # TODO: support a leap second?
@@ -468,11 +434,6 @@ class DateTimeValues:
             if time_string[time_zone_string_index] in ("+", "-"):
                 break
 
-            time_zone_string_index += 1
-
-        # The calculations that follow rely on the time zone string index
-        # to point beyond the string in case no time zone offset was defined.
-        if time_zone_string_index == time_string_length - 1:
             time_zone_string_index += 1
 
         if time_string_length > 8 and time_string[8] == ".":
@@ -514,6 +475,36 @@ class DateTimeValues:
             serializable_dict["time_zone_hint"] = self.time_zone_hint
 
         return serializable_dict
+
+    def _FormatFloatTimestamp(self, timestamp, date_time_epoch):
+        """Formats floating-point seconds since an epoch with microseconds.
+
+        Args:
+          timestamp (float): number of seconds since the epoch.
+          date_time_epoch (DateTimeEpoch): date and time of the epoch.
+
+        Returns:
+          str: date and time string formatted as
+              "YYYY-MM-DD hh:mm:ss.######[+-]##:##" or None if the resulting
+              year is negative.
+
+        Raises:
+          ValueError: if the epoch itself is invalid.
+        """
+        whole_seconds = math.floor(timestamp)
+        microseconds = int(
+            (timestamp - whole_seconds) * definitions.MICROSECONDS_PER_SECOND
+        )
+        if microseconds >= definitions.MICROSECONDS_PER_SECOND:
+            whole_seconds += 1
+            microseconds = 0
+
+        date_time_string = self._FormatTimestamp(whole_seconds, date_time_epoch)
+        if date_time_string is None:
+            return None
+
+        time_zone_offset_string = self._FormatTimeZoneOffset()
+        return f"{date_time_string:s}.{microseconds:06d}{time_zone_offset_string:s}"
 
     def _FormatTimestamp(self, whole_seconds, date_time_epoch):
         """Formats whole seconds since an epoch as YYYY-MM-DD hh:mm:ss.
@@ -647,10 +638,6 @@ class DateTimeValues:
         days_per_month = self._GetDaysPerMonth(year, month)
         while number_of_days > days_per_month:
             month += 1
-            if month > 12:
-                month = 1
-                year += 1
-
             number_of_days -= days_per_month
             days_per_month = self._GetDaysPerMonth(year, month)
 
@@ -1059,7 +1046,6 @@ class IntegerTimestamp(DateTimeValues):
     _MINIMUM_YEAR = None
     _POSIX_OFFSET_SECONDS = 0
     _TICKS_PER_SECOND = 1
-    _VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE = False
 
     def __init__(self, precision=None, time_zone_offset=None, timestamp=None):
         """Initializes an integer-tick timestamp.
@@ -1163,9 +1149,7 @@ class IntegerTimestamp(DateTimeValues):
             subseconds, _ = divmod(nanoseconds, nanoseconds_per_tick)
             timestamp = (timestamp * self._TICKS_PER_SECOND) + subseconds
 
-        if self._VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE and not self._IsTimestampInBounds(
-            timestamp
-        ):
+        if not self._IsTimestampInBounds(timestamp):
             raise ValueError("Date time value not supported.")
 
         self._normalized_timestamp = None

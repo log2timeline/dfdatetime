@@ -100,6 +100,9 @@ class TimeStringParsersTest(unittest.TestCase):
             "12:34:56+01:0",
             "12:34:56+01000",
             "12:34:56+01Z",
+            "12:34:56+",
+            "12:34:56-",
+            "12:34:56.5+",
         ):
             with self.assertRaises(ValueError):
                 time_string_parsers.ParseTimeStringISO8601(invalid_value)
@@ -521,6 +524,26 @@ class TimeStringParsersTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             time_string_parsers.ParseDateTimeStringRFC822Or1123(
                 "30 Feb 2020 20:06:31 GMT", 4
+            )
+
+        with self.assertRaises(ValueError):
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "001 Jun 1982 11:57:09 GMT", 4
+            )
+
+        with self.assertRaises(ValueError):
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "00 Jun 1982 11:57:09 GMT", 4
+            )
+
+        with self.assertRaises(ValueError):
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "20 Jun 82 11:57:09 GMT", 4
+            )
+
+        with self.assertRaises(ValueError):
+            time_string_parsers.ParseDateTimeStringRFC822Or1123(
+                "20 Jun 1982 11:57:09 GMT", 2
             )
 
     def testParseDateTimeStringRFC2822(self):

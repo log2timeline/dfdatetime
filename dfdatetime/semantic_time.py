@@ -89,13 +89,13 @@ class SemanticTime(interface.DateTimeValues):
         )  # pylint: disable=protected-access
 
     def __le__(self, other):
-        """Determines if the date time values are greater than or equal to other.
+        """Determines if the date time values are less than or equal to other.
 
         Args:
           other (DateTimeValues): date time values to compare against.
 
         Returns:
-          bool: True if the date time values are greater than or equal to other.
+          bool: True if the date time values are less than or equal to other.
 
         Raises:
           ValueError: if other is not an instance of DateTimeValues.
@@ -130,22 +130,6 @@ class SemanticTime(interface.DateTimeValues):
 
         return (
             self._GetSortKey() < other._GetSortKey()
-        )  # pylint: disable=protected-access
-
-    def __ne__(self, other):
-        """Determines if the date time values are not equal to other.
-
-        Args:
-          other (DateTimeValues): date time values to compare against.
-
-        Returns:
-          bool: True if the date time values are not equal to other.
-        """
-        if not isinstance(other, SemanticTime):
-            return True
-
-        return (
-            self._GetSortKey() != other._GetSortKey()
         )  # pylint: disable=protected-access
 
     @property
@@ -289,7 +273,7 @@ class Never(SemanticTime):
           other (DateTimeValues): date time values to compare against.
 
         Returns:
-          bool: True if the date time values are greater than or equal to other.
+          bool: True if the date time values are less than or equal to other.
 
         Raises:
           ValueError: if other is not an instance of DateTimeValues.
@@ -315,17 +299,6 @@ class Never(SemanticTime):
             raise ValueError("Other not an instance of DateTimeValues")
 
         return False
-
-    def __ne__(self, other):
-        """Determines if the date time values are not equal to other.
-
-        Args:
-          other (DateTimeValues): date time values to compare against.
-
-        Returns:
-          bool: True if the date time values are not equal to other.
-        """
-        return not isinstance(other, Never)
 
 
 class NotSet(SemanticTime):

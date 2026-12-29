@@ -143,6 +143,16 @@ class GolangTest(unittest.TestCase):
         golang_time_object.CopyFromDateTimeString("1970-01-01 00:30:00+01:00")
         self.assertIsNone(golang_time_object._GetNormalizedTimestamp())
 
+        # Version 2 sub-minute offset where local time is in year 1 but UTC precedes
+        # year 1.
+        golang_timestamp = struct.pack(">Bqihb", 2, -100, 0, 60, 30)
+        golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
+        self.assertEqual(
+            golang_time_object.CopyToDateTimeString(),
+            "0001-01-01 00:58:50.000000000",
+        )
+        self.assertIsNone(golang_time_object.CopyToDateTimeStringISO8601())
+
         # Version 2 sub-minute time zone offset seconds are honored, and ISO 8601
         # formats the exact UTC instant rather than dropping the seconds offset.
         for (
@@ -350,6 +360,10 @@ class GolangTest(unittest.TestCase):
         # -00:01 collides with the Go binary UTC sentinel (-1).
         with self.assertRaises(ValueError):
             golang_time_object.CopyFromDateTimeString("2020-01-01 00:00:00-00:01")
+
+        # Years whose UTC seconds overflow signed 64-bit integer range.
+        with self.assertRaises(ValueError):
+            golang_time_object.CopyFromDateTimeString("292277026597-01-01 00:00:00")
 
     def testCopyToDateTimeString(self):
         """Test the CopyToDateTimeString function."""

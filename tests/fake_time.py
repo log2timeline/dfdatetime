@@ -106,6 +106,9 @@ class FakeTimeTest(unittest.TestCase):
         date_time_string = fake_time_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
 
+        fake_time_object = fake_time.FakeTime(timestamp=-62167219201000000)
+        self.assertIsNone(fake_time_object.CopyToDateTimeString())
+
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""
         fake_time_object = fake_time.FakeTime()

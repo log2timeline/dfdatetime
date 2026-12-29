@@ -101,6 +101,9 @@ class JavaTimeTest(unittest.TestCase):
                 self.assertEqual(java_time_object._timestamp, expected_timestamp)
                 self.assertIsNone(java_time_object._time_zone_offset)
 
+        with self.assertRaises(ValueError):
+            java_time_object.CopyFromDateTimeString("292278995-01-01 00:00:00")
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         for timestamp, expected_date_time_string in (

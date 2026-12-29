@@ -225,6 +225,10 @@ class DateTimeValuesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             date_time_values._CopyDateFromString("2010-04-31")
 
+        delta_date_time_values = EmptyDateTimeValues(is_delta=True)
+        date_tuple = delta_date_time_values._CopyDateFromString("2010-02-29")
+        self.assertEqual(date_tuple, (2010, 2, 29))
+
     def testCopyDateTimeFromString(self):
         """Tests the _CopyDateTimeFromString function."""
         date_time_values = EmptyDateTimeValues()
@@ -647,6 +651,31 @@ class DateTimeValuesTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             date_time_values._GetDateValuesWithEpoch(-1000000000, date_time_epoch)
+
+    def testGetDateWithTimeOfDay(self):
+        """Tests the _GetDateWithTimeOfDay function."""
+        date_time_values = TestDateTimeValues()
+        self.assertEqual(
+            date_time_values._GetDateWithTimeOfDay(), (1970, 1, 1, 0, 0, 0)
+        )
+
+        # Normalized timestamps before year 0 return all None.
+        class _NegativeYearDateTimeValues(EmptyDateTimeValues):
+            """Date time values with a pre-year-0 normalized timestamp."""
+
+            def _GetNormalizedTimestamp(self):
+                """Retrieves a pre-year-0 normalized timestamp.
+
+                Returns:
+                  decimal.Decimal: normalized timestamp before year 0.
+                """
+                return decimal.Decimal("-62167219201")
+
+        negative_year_values = _NegativeYearDateTimeValues()
+        self.assertEqual(
+            negative_year_values._GetDateWithTimeOfDay(),
+            (None, None, None, None, None, None),
+        )
 
     def testGetDaysPerMonth(self):
         """Tests the _GetDaysPerMonth function."""

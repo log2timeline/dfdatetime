@@ -93,18 +93,7 @@ class Serializer:
             json_dict.pop("precision", None)
 
         date_time = factory.Factory.NewDateTimeValues(class_name, **json_dict)
-        if (
-            class_name
-            in (
-                "GolangTime",
-                "InvalidTime",
-                "Never",
-                "NotSet",
-                "RFC2579DateTime",
-                "SemanticTime",
-            )
-            and has_time_zone_offset
-        ):
+        if has_time_zone_offset:
             date_time.time_zone_offset = time_zone_offset
         if is_local_time:
             date_time.is_local_time = is_local_time

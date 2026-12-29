@@ -28,7 +28,6 @@ class UUIDTime(interface.IntegerTimestamp):
     # The difference between October 15, 1582 and January 1, 1970 in seconds.
     _POSIX_OFFSET_SECONDS = 12219292800
     _TICKS_PER_SECOND = definitions.HUNDRED_NANOSECONDS_PER_SECOND
-    _VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE = True
 
     def __init__(self, precision=None, time_zone_offset=None, timestamp=None):
         """Initializes an UUID version 1 timestamp.

@@ -185,8 +185,6 @@ class FATDateTime(interface.DateTimeValues):
             return None
 
         date_time_string = self._FormatTimestamp(self._number_of_seconds, self._EPOCH)
-        if date_time_string is None:
-            return None
 
         time_zone_offset_string = self._FormatTimeZoneOffset()
         return f"{date_time_string:s}{time_zone_offset_string:s}"

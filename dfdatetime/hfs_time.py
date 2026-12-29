@@ -32,7 +32,6 @@ class HFSTime(interface.IntegerTimestamp):
     _MINIMUM_YEAR = 1904
     # The difference between Jan 1, 1904 and Jan 1, 1970 in seconds.
     _POSIX_OFFSET_SECONDS = 2082844800
-    _VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE = True
 
 
 factory.Factory.RegisterDateTimeValues(HFSTime)

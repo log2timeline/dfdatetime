@@ -126,6 +126,11 @@ class OLEAutomationDateTest(unittest.TestCase):
                 )
                 self.assertIsNone(ole_automation_date_object._time_zone_offset)
 
+        zeros = "0" * 305
+        huge_year_string = f"1{zeros:s}-01-01 00:00:00"
+        with self.assertRaises(ValueError):
+            ole_automation_date_object.CopyFromDateTimeString(huge_year_string)
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         for timestamp, expected_date_time_string in (

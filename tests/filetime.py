@@ -118,6 +118,9 @@ class FiletimeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             filetime_object.CopyFromDateTimeString("1500-01-02 00:00:00")
 
+        with self.assertRaises(ValueError):
+            filetime_object.CopyFromDateTimeString("60057-01-01 00:00:00")
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         for timestamp, expected_date_time_string in (

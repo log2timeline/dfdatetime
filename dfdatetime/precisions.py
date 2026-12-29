@@ -6,6 +6,39 @@ import math
 from dfdatetime import definitions
 
 
+def NormalizeFractionOfSecond(fraction_of_second):
+    """Validates and normalizes a fraction of second value to Decimal in [0, 1).
+
+    Args:
+      fraction_of_second (decimal.Decimal|float|int): fraction of second value.
+
+    Returns:
+      decimal.Decimal: validated fraction of second value.
+
+    Raises:
+      ValueError: if the fraction of second value is not finite or out of bounds.
+    """
+    if isinstance(fraction_of_second, bool):
+        raise ValueError(
+            f"Fraction of second value: {fraction_of_second!s} out of bounds."
+        )
+
+    try:
+        is_valid = math.isfinite(fraction_of_second) and 0 <= fraction_of_second < 1
+    except (decimal.InvalidOperation, TypeError, ValueError):
+        is_valid = False
+
+    if not is_valid:
+        raise ValueError(
+            f"Fraction of second value: {fraction_of_second!s} out of bounds."
+        )
+
+    if not isinstance(fraction_of_second, decimal.Decimal):
+        fraction_of_second = decimal.Decimal(str(fraction_of_second))
+
+    return fraction_of_second
+
+
 class DateTimePrecisionHelper:
     """Date time precision helper interface.
 
@@ -67,24 +100,7 @@ class DateTimePrecisionHelper:
         if cls._FRACTION_DIGITS is None or cls._UNITS_PER_SECOND is None:
             raise NotImplementedError()
 
-        if isinstance(fraction_of_second, bool):
-            is_valid = False
-        else:
-            try:
-                is_valid = (
-                    math.isfinite(fraction_of_second)
-                    and 0.0 <= fraction_of_second < 1.0
-                )
-            except (decimal.InvalidOperation, TypeError, ValueError):
-                is_valid = False
-
-        if not is_valid:
-            raise ValueError(
-                f"Fraction of second value: {fraction_of_second!s} out of bounds."
-            )
-
-        if not isinstance(fraction_of_second, decimal.Decimal):
-            fraction_of_second = decimal.Decimal(str(fraction_of_second))
+        fraction_of_second = NormalizeFractionOfSecond(fraction_of_second)
 
         year, month, day_of_month, hours, minutes, seconds = time_elements_tuple
         date_time_string = (

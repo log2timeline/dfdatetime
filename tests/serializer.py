@@ -414,6 +414,10 @@ class SerializerTest(unittest.TestCase):
             json_dict = {"__class_name__": "UnknownType", "__type__": "DateTimeValues"}
             serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
 
+        with self.assertRaises(KeyError):
+            json_dict = {"__type__": "DateTimeValues"}
+            serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+
         # Non-default precision round-trips through the serializer.
         filetime_object = filetime.Filetime(
             precision=definitions.PRECISION_1_HOUR, timestamp=0x01CB3A623D0A17CE

@@ -12,6 +12,14 @@ class FATDateTime(unittest.TestCase):
 
     # pylint: disable=protected-access
 
+    def testProperties(self):
+        """Tests the properties."""
+        fat_date_time_object = fat_date_time.FATDateTime(fat_date_time=0xA8D03D0C)
+        self.assertEqual(fat_date_time_object.fat_date_time, 0xA8D03D0C)
+
+        fat_date_time_object = fat_date_time.FATDateTime()
+        self.assertIsNone(fat_date_time_object.fat_date_time)
+
     def testGetNormalizedTimestamp(self):
         """Tests the _GetNormalizedTimestamp function."""
         fat_date_time_object = fat_date_time.FATDateTime(fat_date_time=0xA8D03D0C)

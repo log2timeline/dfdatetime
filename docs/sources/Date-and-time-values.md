@@ -85,7 +85,18 @@ Example `Tue Nov 15 08:12:31 1994`
 
 ### ISO 8601 / RFC 3339
 
-Example `2020-05-31T00:00:47.044800+00:00`
+Examples:
+
+* Extended format: `2020-05-31T00:00:47.044800+00:00`
+* Basic format: `20200531T000047+0200`
+
+Supported time zone designators are `Z`, `±hh:mm`, `±hhmm`, and `±hh`.
+Currently not supported:
+
+* Duration notation (such as `P...`)
+* Week date notation (such as `2016-W33`, `2016W33`, `2016-W33-3`, `2016W333`)
+* Date without year notation (such as `--08-17`)
+* Ordinal date notation (such as `2016-230`, `2016230`)
 
 ### RFC 822
 

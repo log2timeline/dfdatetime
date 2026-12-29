@@ -55,6 +55,34 @@ class TimeStringParsersTest(unittest.TestCase):
             time_string_parsers.ParseTimeStringISO8601("12,5"),
             (12, 30, 0, 0, None),
         )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12:34:56+0200"),
+            (12, 34, 56, None, 120),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("123456-0530"),
+            (12, 34, 56, None, -330),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12:34:56-0045"),
+            (12, 34, 56, None, -45),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12:34:56+02"),
+            (12, 34, 56, None, 120),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12-05"),
+            (12, None, None, None, -300),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12.5+02"),
+            (12, 30, 0, 0, 120),
+        )
+        self.assertEqual(
+            time_string_parsers.ParseTimeStringISO8601("12:34:56.5+0545"),
+            (12, 34, 56, 500000000, 345),
+        )
 
         for invalid_value in (
             "1",
@@ -64,6 +92,14 @@ class TimeStringParsersTest(unittest.TestCase):
             "12:34:56.abc",
             "12:3045",
             "1230:45",
+            "12:34:56+1",
+            "12:34:56+010",
+            "12:34:56+15",
+            "12:34:56+1500",
+            "12:34:56+0160",
+            "12:34:56+01:0",
+            "12:34:56+01000",
+            "12:34:56+01Z",
         ):
             with self.assertRaises(ValueError):
                 time_string_parsers.ParseTimeStringISO8601(invalid_value)
@@ -337,14 +373,69 @@ class TimeStringParsersTest(unittest.TestCase):
                 "time_zone_offset": -45,
             },
         )
-
-        with self.assertRaises(ValueError):
-            time_string_parsers.ParseDateTimeStringISO8601("", _ParseDate)
-
-        with self.assertRaises(ValueError):
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601("20100812", _ParseDate),
+            {"year": 2010, "month": 8, "day_of_month": 12},
+        )
+        self.assertEqual(
             time_string_parsers.ParseDateTimeStringISO8601(
-                "2010-08-12 20:06:31", _ParseDate
-            )
+                "20100812T200631Z", _ParseDate
+            ),
+            {
+                "year": 2010,
+                "month": 8,
+                "day_of_month": 12,
+                "hours": 20,
+                "minutes": 6,
+                "seconds": 31,
+                "time_zone_offset": 0,
+            },
+        )
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "20100812T200631.5-0530", _ParseDate
+            ),
+            {
+                "year": 2010,
+                "month": 8,
+                "day_of_month": 12,
+                "hours": 20,
+                "minutes": 6,
+                "seconds": 31,
+                "nanoseconds": 500000000,
+                "time_zone_offset": -330,
+            },
+        )
+        self.assertEqual(
+            time_string_parsers.ParseDateTimeStringISO8601(
+                "20100812T20+02", _ParseDate
+            ),
+            {
+                "year": 2010,
+                "month": 8,
+                "day_of_month": 12,
+                "hours": 20,
+                "time_zone_offset": 120,
+            },
+        )
+
+        for invalid_value in (
+            "",
+            "2010-08-12 20:06:31",
+            "2010-08-12T",
+            "20100812 200631",
+            "20100812T",
+            "2010081",
+            "201008123",
+            "201008ab",
+            "2016230",
+            "2016W33",
+            "2016W333",
+        ):
+            with self.assertRaises(ValueError):
+                time_string_parsers.ParseDateTimeStringISO8601(
+                    invalid_value, _ParseDate
+                )
 
     def testParseTimeStringRFC(self):
         """Tests the ParseTimeStringRFC function."""

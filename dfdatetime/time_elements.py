@@ -277,19 +277,20 @@ class TimeElements(interface.DateTimeValues):
 
         Currently not supported:
         * Duration notation: "P..."
-        * Week notation "2016-W33"
-        * Date with week number notation "2016-W33-3"
-        * Date without year notation "--08-17"
-        * Ordinal date notation "2016-230"
+        * Week notation: "2016-W33", "2016W33"
+        * Date with week number notation: "2016-W33-3", "2016W333"
+        * Date without year notation: "--08-17"
+        * Ordinal date notation: "2016-230", "2016230"
 
         Args:
           time_string (str): date and time value formatted as:
-              YYYY-MM-DDThh:mm:ss.######[+-]##:##
+              YYYY-MM-DDThh:mm:ss.######[+-]##:## (extended) or
+              YYYYMMDDThhmmss.######[+-]#### (basic).
 
-              Where # are numeric digits ranging from 0 to 9 and the seconds
-              fraction can be 1 to 9 digits. The time of day, seconds
-              fraction and time zone offset are optional. The default time zone
-              is UTC.
+              Where # are numeric digits ranging from 0 to 9. The time of day,
+              minutes, seconds, fraction of the least significant time
+              component, and time zone offset (Z, [+-]hh:mm, [+-]hhmm, or
+              [+-]hh) are optional. The default time zone is UTC.
 
         Raises:
           ValueError: if the time string is invalid or not supported.

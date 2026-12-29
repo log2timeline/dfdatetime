@@ -89,6 +89,32 @@ def _GetDayOfWeek(year, month, day_of_month):
     ) % 7
 
 
+def _ParseTimeZoneOffsetISO8601(time_zone_string):
+    """Parses an ISO 8601 time zone offset string into minutes.
+
+    Supports extended ([+-]hh:mm), basic ([+-]hhmm), and hour-only ([+-]hh)
+    offset notations.
+
+    Args:
+      time_zone_string (str): ISO 8601 time zone offset string.
+
+    Returns:
+      int: time zone offset in minutes from UTC.
+
+    Raises:
+      ValueError: if the time zone offset string is invalid or out of bounds.
+    """
+    time_zone_string_length = len(time_zone_string)
+    if time_zone_string_length == 3:
+        time_zone_string = f"{time_zone_string:s}:00"
+    elif time_zone_string_length == 5:
+        hours_part = time_zone_string[:3]
+        minutes_part = time_zone_string[3:5]
+        time_zone_string = f"{hours_part:s}:{minutes_part:s}"
+
+    return ParseTimeZoneOffset(time_zone_string)
+
+
 def _ValidateDayOfMonth(year, month, day_of_month, day_of_month_string):
     """Validates day of month against the calendar length of the month.
 
@@ -178,10 +204,11 @@ def ParseTimeStringISO8601(time_string):
 
     Args:
       time_string (str): time value formatted as:
-          hh:mm:ss.######[+-]##:##
+          hh:mm:ss.######[+-]##:## (extended) or hhmmss.######[+-]#### (basic).
 
-          Where # are numeric digits ranging from 0 to 9. The fraction of second
-          and time zone offset are optional.
+          Where # are numeric digits ranging from 0 to 9. Minutes, seconds,
+          fraction of the least significant time component, and time zone
+          offset (Z, [+-]hh:mm, [+-]hhmm, or [+-]hh) are optional.
 
     Returns:
       tuple[int, int, int, int, int]: hours, minutes, seconds, nanoseconds,
@@ -305,7 +332,9 @@ def ParseTimeStringISO8601(time_string):
         raise ValueError(f"Seconds value: {seconds:d} out of bounds.")
 
     if time_zone_string_index < time_string_length:
-        time_zone_offset = ParseTimeZoneOffset(time_string[time_zone_string_index:])
+        time_zone_offset = _ParseTimeZoneOffsetISO8601(
+            time_string[time_zone_string_index:]
+        )
 
     return hours, minutes, seconds, nanoseconds, time_zone_offset
 
@@ -413,9 +442,14 @@ def ParseDateTimeStringCtime(time_string, weekdays=None):
 def ParseDateTimeStringISO8601(time_string, parse_date):
     """Parses a date and time from an ISO 8601 date and time string.
 
+    Supports extended (YYYY-MM-DD) and basic (YYYYMMDD) calendar dates with an
+    optional "T"-separated time of day and time zone designator. Ordinal dates
+    (YYYY-DDD, YYYYDDD) and week dates (YYYY-Www, YYYY-Www-D, YYYYWww,
+    YYYYWwwD) are currently not supported.
+
     Args:
       time_string (str): date and time value formatted as:
-          YYYY-MM-DDThh:mm:ss.######[+-]##:##
+          YYYY-MM-DDThh:mm:ss.######[+-]##:## or YYYYMMDDThhmmss.######[+-]####
       parse_date (Callable[[str], tuple[int, int, int]]): callable that parses
           the YYYY-MM-DD date prefix.
 
@@ -429,21 +463,34 @@ def ParseDateTimeStringISO8601(time_string, parse_date):
     if not time_string:
         raise ValueError("Invalid time string.")
 
-    time_string_length = len(time_string)
+    date_string, separator, time_part_string = time_string.partition("T")
 
-    year, month, day_of_month = parse_date(time_string)
-    date_length = time_string.find("-") + 6
+    if "-" in date_string:
+        year, month, day_of_month = parse_date(date_string)
+        date_length = date_string.find("-") + 6
+        if len(date_string) != date_length:
+            raise ValueError("Invalid time string - missing date and time separator.")
+    else:
+        if (
+            len(date_string) != 8
+            or not date_string.isascii()
+            or not date_string.isdigit()
+        ):
+            raise ValueError("Invalid date string.")
 
-    if time_string_length <= date_length:
+        year_string = date_string[0:4]
+        month_string = date_string[4:6]
+        day_of_month_string = date_string[6:8]
+        extended_date_string = (
+            f"{year_string:s}-{month_string:s}-{day_of_month_string:s}"
+        )
+        year, month, day_of_month = parse_date(extended_date_string)
+
+    if not separator:
         return {"year": year, "month": month, "day_of_month": day_of_month}
 
-    # If a time of day is specified the time string should at least
-    # contain 'YYYY-MM-DDThh'.
-    if time_string[date_length] != "T":
-        raise ValueError("Invalid time string - missing date and time separator.")
-
     hours, minutes, seconds, nanoseconds, time_zone_offset = ParseTimeStringISO8601(
-        time_string[date_length + 1 :]
+        time_part_string
     )
     date_time_values = {
         "year": year,

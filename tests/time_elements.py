@@ -1153,6 +1153,48 @@ class TimeElementsTest(unittest.TestCase):
                 "2025-01-01T00:00:00+14:00",
             ),
             (
+                "20200615",
+                (2020, 6, 15, 0, 0, 0),
+                None,
+                "2020-06-15T00:00:00+00:00",
+            ),
+            (
+                "20200615T143000Z",
+                (2020, 6, 15, 14, 30, 0),
+                0,
+                "2020-06-15T14:30:00+00:00",
+            ),
+            (
+                "20200615T143000+0200",
+                (2020, 6, 15, 14, 30, 0),
+                120,
+                "2020-06-15T14:30:00+02:00",
+            ),
+            (
+                "20200615T143000-05",
+                (2020, 6, 15, 14, 30, 0),
+                -300,
+                "2020-06-15T14:30:00-05:00",
+            ),
+            (
+                "2020-06-15T14:30:00-0530",
+                (2020, 6, 15, 14, 30, 0),
+                -330,
+                "2020-06-15T14:30:00-05:30",
+            ),
+            (
+                "2020-06-15T14:30:00+02",
+                (2020, 6, 15, 14, 30, 0),
+                120,
+                "2020-06-15T14:30:00+02:00",
+            ),
+            (
+                "20000229T123456+0000",
+                (2000, 2, 29, 12, 34, 56),
+                0,
+                "2000-02-29T12:34:56+00:00",
+            ),
+            (
                 "2100-03-01T00:00:00+00:00",
                 (2100, 3, 1, 0, 0, 0),
                 0,
@@ -1198,13 +1240,25 @@ class TimeElementsTest(unittest.TestCase):
             time_elements_object.CopyFromStringISO8601("2016-W33")
 
         with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W33")
+
+        with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-W33-3")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W333")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("--08-17")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("20100229")
 
     def testCopyFromStringRFC822(self):
         """Tests the CopyFromStringRFC822 function."""
@@ -2209,13 +2263,25 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
             time_elements_object.CopyFromStringISO8601("2016-W33")
 
         with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W33")
+
+        with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-W33-3")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W333")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("--08-17")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("20100229")
 
     def testCopyFromStringTuple(self):
         """Tests the CopyFromStringTuple function."""
@@ -2711,13 +2777,25 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
             time_elements_object.CopyFromStringISO8601("2016-W33")
 
         with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W33")
+
+        with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-W33-3")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W333")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("--08-17")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("20100229")
 
     def testCopyFromStringTuple(self):
         """Tests the CopyFromStringTuple function."""
@@ -3194,13 +3272,25 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
             time_elements_object.CopyFromStringISO8601("2016-W33")
 
         with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W33")
+
+        with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-W33-3")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016W333")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("--08-17")
 
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringISO8601("2016-230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("2016230")
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringISO8601("20100229")
 
     def testCopyFromStringTuple(self):
         """Tests the CopyFromStringTuple function."""

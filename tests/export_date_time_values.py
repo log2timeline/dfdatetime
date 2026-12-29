@@ -172,6 +172,55 @@ class DateTimeValuesDocumentationGeneratorTest(unittest.TestCase):
 
             self.assertEqual(file_output, stdout_output)
 
+        stderr_buffer = io.StringIO()
+        with (
+            mock.patch.object(
+                export_date_time_values.DateTimeValuesDocumentationGenerator,
+                "GetDateTimeValuesDescriptors",
+                return_value=[],
+            ),
+            mock.patch("sys.stderr", stderr_buffer),
+        ):
+            exit_code = export_date_time_values.Main([])
+
+        self.assertEqual(exit_code, 1)
+        self.assertIn("Unable to determine", stderr_buffer.getvalue())
+
+    def testFormattingEdgeCases(self):
+        """Tests formatting edge cases for bounds, docstrings, and references."""
+        # pylint: disable=protected-access
+        generator = export_date_time_values.DateTimeValuesDocumentationGenerator()
+
+        self.assertEqual(generator._FormatBounds(None, 100), "maximum 100")
+        self.assertEqual(generator._FormatPrecision("custom"), "custom")
+        self.assertEqual(generator._ParseDocstring(""), ("", "", []))
+
+        summary, description, also_see = generator._ParseDocstring(
+            "Summary.\n\nIntro line\nstruct {\n    int x;\n"
+        )
+        self.assertEqual(summary, "Summary.")
+        self.assertIn("Intro line\n\n```c\nstruct {\n", description)
+        self.assertTrue(description.endswith("```"))
+        self.assertEqual(also_see, [])
+
+        _, description, also_see = generator._ParseDocstring(
+            "Summary.\n\nAlso see:\n  RFC 1234\n\nTrailing note.\n"
+        )
+        self.assertEqual(also_see, ["RFC 1234"])
+        self.assertEqual(description, "Trailing note.")
+
+        description = generator._FormatDescriptionLines(["", "Line one."])
+        self.assertEqual(description, "Line one.")
+
+        descriptor = export_date_time_values.DateTimeValuesDescriptor(
+            also_see=["RFC 1234"],
+            class_name="CustomTime",
+            module_name="dfdatetime.custom",
+            summary="",
+        )
+        markdown = generator.FormatMarkdown([descriptor], version="20260101")
+        self.assertIn("* RFC 1234", markdown)
+
 
 if __name__ == "__main__":
     unittest.main()

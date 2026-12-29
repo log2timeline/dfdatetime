@@ -158,8 +158,6 @@ class DateTimeValuesDocumentationGenerator:
         if in_struct_block:
             formatted_lines.append("```")
 
-        while formatted_lines and not formatted_lines[0]:
-            formatted_lines.pop(0)
         while formatted_lines and not formatted_lines[-1]:
             formatted_lines.pop()
 

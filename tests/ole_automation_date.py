@@ -30,6 +30,10 @@ class OLEAutomationDateTest(unittest.TestCase):
         expected_normalized_timestamp = decimal.Decimal("-2209226400.00")
         normalized_timestamp = ole_automation_date_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, expected_normalized_timestamp)
+        self.assertEqual(
+            ole_automation_date_object._GetNormalizedTimestamp(),
+            expected_normalized_timestamp,
+        )
 
         ole_automation_date_object = ole_automation_date.OLEAutomationDate(
             timestamp=43044.480556

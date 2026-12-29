@@ -77,6 +77,10 @@ class SystemtimeTest(unittest.TestCase):
         )
         normalized_timestamp = systemtime_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281643591.142"))
+        self.assertEqual(
+            systemtime_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1281643591.142"),
+        )
 
         systemtime_object = systemtime.Systemtime(
             system_time_tuple=(2010, 8, 4, 12, 20, 6, 31, 142), time_zone_offset=60

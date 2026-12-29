@@ -291,6 +291,8 @@ class RFC2579DateTime(interface.DateTimeValues):
             rfc2579_date_time_tuple = None
         else:
             serializable_dict.pop("time_zone_offset", None)
+            if self._time_zone_offset is None:
+                serializable_dict["time_zone_offset"] = None
             time_zone_offset = self._time_zone_offset or 0
             time_zone_sign = "-" if time_zone_offset < 0 else "+"
             time_zone_hours, time_zone_minutes = divmod(abs(time_zone_offset), 60)

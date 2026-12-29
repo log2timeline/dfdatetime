@@ -57,6 +57,10 @@ class GolangTest(unittest.TestCase):
 
         normalized_timestamp = golang_time_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1636884149.711098348"))
+        self.assertEqual(
+            golang_time_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1636884149.711098348"),
+        )
 
         golang_timestamp = struct.pack(">Bqih", 1, 63772480949, 711098348, 60)
         golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
@@ -82,6 +86,9 @@ class GolangTest(unittest.TestCase):
 
         normalized_timestamp = golang_time_object._GetNormalizedTimestamp()
         self.assertIsNone(normalized_timestamp)
+
+        golang_time_object = golang_time.GolangTime()
+        self.assertIsNone(golang_time_object._GetNormalizedTimestamp())
 
     def testGolangTimeZoneOffsets(self):
         """Tests Go binary timestamps with offsets east and west of UTC."""

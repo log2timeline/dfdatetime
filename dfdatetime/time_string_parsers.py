@@ -309,10 +309,9 @@ def ParseTimeStringISO8601(time_string):
                 minutes = int(time_fraction)
                 time_fraction -= minutes
 
-            if seconds is None:
-                time_fraction *= 60
-                seconds = int(time_fraction)
-                time_fraction -= seconds
+            time_fraction *= 60
+            seconds = int(time_fraction)
+            time_fraction -= seconds
 
             time_fraction *= definitions.NANOSECONDS_PER_SECOND
             nanoseconds = int(time_fraction)

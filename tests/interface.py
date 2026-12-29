@@ -658,6 +658,9 @@ class DateTimeValuesTest(unittest.TestCase):
         self.assertEqual(
             date_time_values._GetDateWithTimeOfDay(), (1970, 1, 1, 0, 0, 0)
         )
+        self.assertEqual(
+            date_time_values._GetDateWithTimeOfDay(), (1970, 1, 1, 0, 0, 0)
+        )
 
         # Normalized timestamps before year 0 return all None.
         class _NegativeYearDateTimeValues(EmptyDateTimeValues):

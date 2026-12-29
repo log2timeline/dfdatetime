@@ -26,6 +26,10 @@ class CocoaTimeTest(unittest.TestCase):
 
         normalized_timestamp = cocoa_time_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1373319045.0"))
+        self.assertEqual(
+            cocoa_time_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1373319045.0"),
+        )
 
         cocoa_time_object = cocoa_time.CocoaTime(
             time_zone_offset=60, timestamp=395011845.0

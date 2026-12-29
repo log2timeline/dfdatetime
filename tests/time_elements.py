@@ -97,6 +97,10 @@ class TimeElementsTest(unittest.TestCase):
         )
         normalized_timestamp = time_elements_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281643591"))
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1281643591"),
+        )
 
         time_elements_object = time_elements.TimeElements(
             time_elements_tuple=(2010, 8, 12, 20, 6, 31), time_zone_offset=60
@@ -1768,6 +1772,10 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
         )
         normalized_timestamp = time_elements_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281643591.87"))
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1281643591.87"),
+        )
 
         time_elements_object = time_elements.TimeElementsWithFractionOfSecond(
             fraction_of_second=decimal.Decimal("0.87"),

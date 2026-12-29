@@ -26,6 +26,10 @@ class FATDateTime(unittest.TestCase):
 
         normalized_timestamp = fat_date_time_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281647192.0"))
+        self.assertEqual(
+            fat_date_time_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1281647192.0"),
+        )
 
         fat_date_time_object = fat_date_time.FATDateTime(
             fat_date_time=0xA8D03D0C, time_zone_offset=60

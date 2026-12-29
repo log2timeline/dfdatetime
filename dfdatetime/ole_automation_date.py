@@ -185,7 +185,8 @@ class OLEAutomationDate(interface.DateTimeValues):
         if date_time_string is None:
             return None
 
-        return f"{date_time_string:s}.{microseconds:06d}"
+        time_zone_offset_string = self._FormatTimeZoneOffset()
+        return f"{date_time_string:s}.{microseconds:06d}" f"{time_zone_offset_string:s}"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.

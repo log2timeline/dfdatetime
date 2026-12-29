@@ -530,7 +530,7 @@ class SerializerTest(unittest.TestCase):
         self.assertEqual(roundtrip_golang_from_string, golang_from_string)
         self.assertEqual(
             roundtrip_golang_from_string.CopyToDateTimeString(),
-            "2000-01-01 12:23:45.567890000",
+            "2000-01-01 12:23:45.567890000+01:00",
         )
         self.assertEqual(
             roundtrip_golang_from_string.CopyToDateTimeStringISO8601(),

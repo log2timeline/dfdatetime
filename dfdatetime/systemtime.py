@@ -238,10 +238,11 @@ class Systemtime(interface.DateTimeValues):
         if self._number_of_seconds is None:
             return None
 
+        time_zone_offset_string = self._FormatTimeZoneOffset()
         return (
             f"{self._year:04d}-{self._month:02d}-{self._day_of_month:02d} "
             f"{self._hours:02d}:{self._minutes:02d}:{self._seconds:02d}"
-            f".{self._milliseconds:03d}"
+            f".{self._milliseconds:03d}{time_zone_offset_string:s}"
         )
 
     def CopyToSerializableDict(self):

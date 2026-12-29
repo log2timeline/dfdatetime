@@ -184,7 +184,12 @@ class FATDateTime(interface.DateTimeValues):
         if self._number_of_seconds is None:
             return None
 
-        return self._FormatTimestamp(self._number_of_seconds, self._EPOCH)
+        date_time_string = self._FormatTimestamp(self._number_of_seconds, self._EPOCH)
+        if date_time_string is None:
+            return None
+
+        time_zone_offset_string = self._FormatTimeZoneOffset()
+        return f"{date_time_string:s}{time_zone_offset_string:s}"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.

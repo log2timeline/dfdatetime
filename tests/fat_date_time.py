@@ -177,6 +177,14 @@ class FATDateTime(unittest.TestCase):
                     expected_date_time_string,
                 )
 
+        fat_date_time_object = fat_date_time.FATDateTime(
+            fat_date_time=0xA8D03D0C, time_zone_offset=60
+        )
+        self.assertEqual(
+            fat_date_time_object.CopyToDateTimeString(),
+            "2010-08-12 21:06:32+01:00",
+        )
+
         fat_date_time_object = fat_date_time.FATDateTime()
 
         date_time_string = fat_date_time_object.CopyToDateTimeString()

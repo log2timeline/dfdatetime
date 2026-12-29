@@ -465,6 +465,25 @@ class DateTimeValuesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             date_time_values._CopyTimeFromString("20:06:31++1:00")
 
+    def testFormatTimeZoneOffset(self):
+        """Tests the _FormatTimeZoneOffset function."""
+        for time_zone_offset, expected_string in (
+            (None, ""),
+            (0, "+00:00"),
+            (60, "+01:00"),
+            (-60, "-01:00"),
+            (-30, "-00:30"),
+            (-210, "-03:30"),
+            (345, "+05:45"),
+        ):
+            with self.subTest(time_zone_offset=time_zone_offset):
+                date_time_values = EmptyDateTimeValues(
+                    time_zone_offset=time_zone_offset
+                )
+                self.assertEqual(
+                    date_time_values._FormatTimeZoneOffset(), expected_string
+                )
+
     def testGetDateValues(self):
         """Tests the _GetDateValues function."""
         date_time_values = EmptyDateTimeValues()

@@ -150,6 +150,14 @@ class CocoaTimeTest(unittest.TestCase):
 
         cocoa_time_object._EPOCH.year = epoch_year
 
+        cocoa_time_object = cocoa_time.CocoaTime(
+            time_zone_offset=-300, timestamp=395011845.546875
+        )
+        self.assertEqual(
+            cocoa_time_object.CopyToDateTimeString(),
+            "2013-07-08 21:30:45.546875-05:00",
+        )
+
         cocoa_time_object = cocoa_time.CocoaTime()
 
         date_time_string = cocoa_time_object.CopyToDateTimeString()

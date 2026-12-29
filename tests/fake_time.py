@@ -89,6 +89,12 @@ class FakeTimeTest(unittest.TestCase):
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         fake_time_object = fake_time.FakeTime()
+        fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31")
+
+        date_time_string = fake_time_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "2010-08-12 21:06:31")
+
+        fake_time_object = fake_time.FakeTime()
         fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875")
 
         date_time_string = fake_time_object.CopyToDateTimeString()
@@ -105,6 +111,9 @@ class FakeTimeTest(unittest.TestCase):
 
         date_time_string = fake_time_object.CopyToDateTimeString()
         self.assertIsNone(date_time_string)
+
+        fake_time_object = fake_time.FakeTime(timestamp=-62167219201000000)
+        self.assertIsNone(fake_time_object.CopyToDateTimeString())
 
     def testCopyToDateTimeStringISO8601(self):
         """Tests the CopyToDateTimeStringISO8601 function."""

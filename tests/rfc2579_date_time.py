@@ -138,6 +138,10 @@ class RFC2579DateTimeTest(unittest.TestCase):
         )
         normalized_timestamp = rfc2579_date_time_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281643591.6"))
+        self.assertEqual(
+            rfc2579_date_time_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1281643591.6"),
+        )
 
         rfc2579_date_time_object = rfc2579_date_time.RFC2579DateTime(
             rfc2579_date_time_tuple=(2010, 8, 12, 20, 6, 31, 6, "+", 1, 0)

@@ -8,6 +8,39 @@ from dfdatetime import definitions
 from dfdatetime import precisions
 
 
+class NormalizeFractionOfSecondTest(unittest.TestCase):
+    """Tests for the NormalizeFractionOfSecond function."""
+
+    def testNormalizeFractionOfSecond(self):
+        """Tests the NormalizeFractionOfSecond function."""
+        self.assertEqual(
+            precisions.NormalizeFractionOfSecond(decimal.Decimal("0.25")),
+            decimal.Decimal("0.25"),
+        )
+        self.assertEqual(
+            precisions.NormalizeFractionOfSecond(0.29),
+            decimal.Decimal("0.29"),
+        )
+        self.assertEqual(
+            precisions.NormalizeFractionOfSecond(0),
+            decimal.Decimal("0"),
+        )
+
+        for invalid_value in (
+            -0.1,
+            1.0,
+            float("nan"),
+            float("inf"),
+            decimal.Decimal("NaN"),
+            decimal.Decimal("sNaN"),
+            False,
+            True,
+            "0.5",
+        ):
+            with self.assertRaises(ValueError):
+                precisions.NormalizeFractionOfSecond(invalid_value)
+
+
 class DateTimePrecisionHelperTest(unittest.TestCase):
     """Tests for the date time precision helper interface."""
 
@@ -66,8 +99,8 @@ class SecondsPrecisionHelperTest(unittest.TestCase):
                 )
 
 
-class CentisecondsPrevisionHelperTest(unittest.TestCase):
-    """Tests for the centiseconds prevision helper."""
+class CentisecondsPrecisionHelperTest(unittest.TestCase):
+    """Tests for the centiseconds precision helper."""
 
     def testCopyNanosecondsToFractionOfSecond(self):
         """Tests the CopyNanosecondsToFractionOfSecond function."""
@@ -156,7 +189,7 @@ class MillisecondsPrecisionHelperTest(unittest.TestCase):
                 )
 
 
-class DeciMillisecondsPrevisionHelperTest(unittest.TestCase):
+class DecimillisecondsPrecisionHelperTest(unittest.TestCase):
     """Tests for the decimilliseconds precision helper."""
 
     def testCopyNanosecondsToFractionOfSecond(self):

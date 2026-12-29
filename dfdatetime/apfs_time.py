@@ -19,7 +19,6 @@ class APFSTime(posix_time.PosixTimeInNanoseconds):
 
     _MINIMUM_TIMESTAMP = definitions.INT64_MIN
     _MAXIMUM_TIMESTAMP = definitions.INT64_MAX
-    _VALIDATE_TIMESTAMP_BOUNDS_ON_PARSE = True
 
 
 factory.Factory.RegisterDateTimeValues(APFSTime)

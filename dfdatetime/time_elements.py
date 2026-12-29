@@ -1,46 +1,12 @@
 """Time elements implementation."""
 
 import decimal
-import math
 
 from dfdatetime import definitions
 from dfdatetime import factory
 from dfdatetime import interface
 from dfdatetime import precisions
 from dfdatetime import time_string_parsers
-
-
-def _NormalizeFractionOfSecond(fraction_of_second):
-    """Validates and normalizes a fraction of second value to Decimal in [0, 1).
-
-    Args:
-      fraction_of_second (decimal.Decimal|float|int): fraction of second value.
-
-    Returns:
-      decimal.Decimal: validated fraction of second value.
-
-    Raises:
-      ValueError: if the fraction of second value is not finite or out of bounds.
-    """
-    if isinstance(fraction_of_second, bool):
-        raise ValueError(
-            f"Fraction of second value: {fraction_of_second!s} out of bounds."
-        )
-
-    try:
-        is_valid = math.isfinite(fraction_of_second) and 0 <= fraction_of_second < 1
-    except (decimal.InvalidOperation, TypeError, ValueError):
-        is_valid = False
-
-    if not is_valid:
-        raise ValueError(
-            f"Fraction of second value: {fraction_of_second!s} out of bounds."
-        )
-
-    if not isinstance(fraction_of_second, decimal.Decimal):
-        fraction_of_second = decimal.Decimal(str(fraction_of_second))
-
-    return fraction_of_second
 
 
 class TimeElements(interface.DateTimeValues):
@@ -538,7 +504,9 @@ class TimeElementsWithFractionOfSecond(TimeElements):
               value is out of bounds.
         """
         if fraction_of_second is not None:
-            fraction_of_second = _NormalizeFractionOfSecond(fraction_of_second)
+            fraction_of_second = precisions.NormalizeFractionOfSecond(
+                fraction_of_second
+            )
 
         super().__init__(
             is_delta=is_delta,
@@ -565,7 +533,9 @@ class TimeElementsWithFractionOfSecond(TimeElements):
           ValueError: if the fraction of second value is out of bounds.
         """
         if fraction_of_second is not None:
-            fraction_of_second = _NormalizeFractionOfSecond(fraction_of_second)
+            fraction_of_second = precisions.NormalizeFractionOfSecond(
+                fraction_of_second
+            )
 
         self._normalized_timestamp = None
         self._fraction_of_second = fraction_of_second
@@ -670,7 +640,7 @@ class TimeElementsWithFractionOfSecond(TimeElements):
                 f"Invalid fraction of second value: {fraction_of_second_string!s}"
             )
 
-        fraction_of_second = _NormalizeFractionOfSecond(fraction_of_second)
+        fraction_of_second = precisions.NormalizeFractionOfSecond(fraction_of_second)
 
         super().CopyFromStringTuple(time_elements_tuple)
 
@@ -820,7 +790,7 @@ class _TimeElementsInSubseconds(TimeElementsWithFractionOfSecond):
             subseconds, f"Invalid {self._SUBSECOND_NAME:s} value: {subseconds!s}"
         )
 
-        if subseconds < 0 or subseconds >= self._SUBSECOND_SCALE:
+        if subseconds >= self._SUBSECOND_SCALE:
             raise ValueError(f"Invalid number of {self._SUBSECOND_NAME:s}s.")
 
         fraction_of_second = decimal.Decimal(subseconds) / self._SUBSECOND_SCALE

@@ -97,6 +97,10 @@ class TimeElementsTest(unittest.TestCase):
         )
         normalized_timestamp = time_elements_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281643591"))
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1281643591"),
+        )
 
         time_elements_object = time_elements.TimeElements(
             time_elements_tuple=(2010, 8, 12, 20, 6, 31), time_zone_offset=60
@@ -884,6 +888,19 @@ class TimeElementsTest(unittest.TestCase):
 
         datetime_object = datetime.datetime(
             2010, 8, 12, 21, 6, 31, 546875, tzinfo=datetime.timezone.utc
+        )
+        time_elements_object.CopyFromDatetime(datetime_object)
+        self.assertEqual(
+            time_elements_object._time_elements_tuple, expected_time_elements_tuple
+        )
+        self.assertEqual(
+            time_elements_object._number_of_seconds, expected_number_of_seconds
+        )
+        self.assertFalse(time_elements_object.is_local_time)
+
+        time_zone = datetime.timezone(datetime.timedelta(hours=2))
+        datetime_object = datetime.datetime(
+            2010, 8, 12, 23, 6, 31, 546875, tzinfo=time_zone
         )
         time_elements_object.CopyFromDatetime(datetime_object)
         self.assertEqual(
@@ -1755,6 +1772,10 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
         )
         normalized_timestamp = time_elements_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1281643591.87"))
+        self.assertEqual(
+            time_elements_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1281643591.87"),
+        )
 
         time_elements_object = time_elements.TimeElementsWithFractionOfSecond(
             fraction_of_second=decimal.Decimal("0.87"),
@@ -2321,6 +2342,11 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
                 time_elements_tuple=("2010", "8", "12", "20", "6", "31", "9S")
             )
 
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringTuple(
+                time_elements_tuple=("2010", "8", "12", "20", "6", "31", "1000")
+            )
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         time_elements_object = time_elements.TimeElementsInMilliseconds(
@@ -2392,6 +2418,18 @@ class TimeElementsInMillisecondsTest(unittest.TestCase):
             "__class_name__": "TimeElementsInMilliseconds",
             "__type__": "DateTimeValues",
             "time_elements_tuple": None,
+        }
+        serializable_dict = time_elements_object.CopyToSerializableDict()
+        self.assertEqual(serializable_dict, expected_serializable_dict)
+
+        time_elements_object = time_elements.TimeElementsInMilliseconds(
+            is_delta=True, time_elements_tuple=(2010, 8, 12, 20, 6, 31, 429)
+        )
+        expected_serializable_dict = {
+            "__class_name__": "TimeElementsInMilliseconds",
+            "__type__": "DateTimeValues",
+            "is_delta": True,
+            "time_elements_tuple": (2010, 8, 12, 20, 6, 31, 429),
         }
         serializable_dict = time_elements_object.CopyToSerializableDict()
         self.assertEqual(serializable_dict, expected_serializable_dict)
@@ -2530,6 +2568,11 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             time_elements.TimeElementsInMicroseconds(
                 time_elements_tuple=(2010, 13, 12, 20, 6, 31, 1001)
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements.TimeElementsInMicroseconds(
+                time_elements_tuple=(2010, 8, 12, 20, 6, 31, 1000000)
             )
 
     def testGetNormalizedTimestamp(self):
@@ -2835,6 +2878,11 @@ class TimeElementsInMicrosecondsTest(unittest.TestCase):
                 time_elements_tuple=("2010", "8", "12", "20", "6", "31", "9S")
             )
 
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringTuple(
+                time_elements_tuple=("2010", "8", "12", "20", "6", "31", "1000000")
+            )
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         time_elements_object = time_elements.TimeElementsInMicroseconds(
@@ -3015,6 +3063,11 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             time_elements.TimeElementsInNanoseconds(
                 time_elements_tuple=(2010, 13, 12, 20, 6, 31, 1001)
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements.TimeElementsInNanoseconds(
+                time_elements_tuple=(2010, 8, 12, 20, 6, 31, 1000000000)
             )
 
     def testGetNormalizedTimestamp(self):
@@ -3328,6 +3381,11 @@ class TimeElementsInNanosecondsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             time_elements_object.CopyFromStringTuple(
                 time_elements_tuple=("2010", "8", "12", "20", "6", "31", "9S")
+            )
+
+        with self.assertRaises(ValueError):
+            time_elements_object.CopyFromStringTuple(
+                time_elements_tuple=("2010", "8", "12", "20", "6", "31", "1000000000")
             )
 
     def testCopyToDateTimeString(self):

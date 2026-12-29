@@ -103,6 +103,9 @@ class WebKitTimeTest(unittest.TestCase):
                 self.assertEqual(webkit_time_object._timestamp, expected_timestamp)
                 self.assertIsNone(webkit_time_object._time_zone_offset)
 
+        with self.assertRaises(ValueError):
+            webkit_time_object.CopyFromDateTimeString("294248-01-01 00:00:00")
+
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""
         for timestamp, expected_date_time_string in (

@@ -60,6 +60,10 @@ class DelphiDateTimeTest(unittest.TestCase):
         expected_normalized_timestamp = decimal.Decimal("-2209226400.00")
         normalized_timestamp = delphi_date_time_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, expected_normalized_timestamp)
+        self.assertEqual(
+            delphi_date_time_object._GetNormalizedTimestamp(),
+            expected_normalized_timestamp,
+        )
 
         delphi_date_time_object = delphi_date_time.DelphiDateTime(
             timestamp=41443.8263953

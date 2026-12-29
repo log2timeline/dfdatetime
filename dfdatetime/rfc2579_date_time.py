@@ -39,10 +39,6 @@ class RFC2579DateTime(interface.DateTimeValues):
       year (int): year, 0 through 65536.
     """
 
-    # TODO: make attributes read-only.
-
-    # pylint: disable=missing-type-doc
-
     _DEFAULT_PRECISION = definitions.PRECISION_100_MILLISECONDS
     _MAXIMUM_YEAR = 65536
     _MINIMUM_YEAR = 0
@@ -53,14 +49,14 @@ class RFC2579DateTime(interface.DateTimeValues):
         Args:
           precision (Optional[str]): precision of the date and time value, which
               should be one of the PRECISION_VALUES in definitions.
-          rfc2579_date_time_tuple:
+          rfc2579_date_time_tuple
               (Optional[tuple[int, int, int, int, int, int, int, str, int, int]]):
               RFC2579 date-time time, contains year, month, day of month, hours,
               minutes, seconds and deciseconds, and time zone offset in hours and
               minutes from UTC.
 
         Raises:
-          ValueError: if the system time is invalid.
+          ValueError: if the RFC2579 date-time is invalid.
         """
         super().__init__(precision=precision)
         self._day_of_month = None
@@ -295,6 +291,8 @@ class RFC2579DateTime(interface.DateTimeValues):
             rfc2579_date_time_tuple = None
         else:
             serializable_dict.pop("time_zone_offset", None)
+            if self._time_zone_offset is None:
+                serializable_dict["time_zone_offset"] = None
             time_zone_offset = self._time_zone_offset or 0
             time_zone_sign = "-" if time_zone_offset < 0 else "+"
             time_zone_hours, time_zone_minutes = divmod(abs(time_zone_offset), 60)

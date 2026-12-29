@@ -26,6 +26,10 @@ class CocoaTimeTest(unittest.TestCase):
 
         normalized_timestamp = cocoa_time_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, decimal.Decimal("1373319045.0"))
+        self.assertEqual(
+            cocoa_time_object._GetNormalizedTimestamp(),
+            decimal.Decimal("1373319045.0"),
+        )
 
         cocoa_time_object = cocoa_time.CocoaTime(
             time_zone_offset=60, timestamp=395011845.0
@@ -110,6 +114,11 @@ class CocoaTimeTest(unittest.TestCase):
                 cocoa_time_object.CopyFromDateTimeString(time_string)
                 self.assertEqual(cocoa_time_object._timestamp, expected_timestamp)
                 self.assertIsNone(cocoa_time_object._time_zone_offset)
+
+        zeros = "0" * 305
+        huge_year_string = f"1{zeros:s}-01-01 00:00:00"
+        with self.assertRaises(ValueError):
+            cocoa_time_object.CopyFromDateTimeString(huge_year_string)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

@@ -5,7 +5,6 @@ import math
 
 from dfdatetime import definitions
 from dfdatetime import factory
-from dfdatetime import interface
 from dfdatetime import ole_automation_date
 
 
@@ -27,7 +26,6 @@ class DelphiDateTime(ole_automation_date.OLEAutomationDate):
 
     _DEFAULT_PRECISION = definitions.PRECISION_1_MILLISECOND
 
-    _EPOCH = interface.DateTimeEpoch(1899, 12, 30)
     # 0001-01-01 00:00:00.000 through 9999-12-31 23:59:59.999 relative to epoch.
     _MAXIMUM_NUMBER_OF_DAYS = 2958465
     _MAXIMUM_YEAR = 9999

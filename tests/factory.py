@@ -106,6 +106,9 @@ class FactoryTest(unittest.TestCase):
 
         self.assertIsNotNone(test_date_time_values)
 
+        with self.assertRaises(KeyError):
+            factory.Factory.NewDateTimeValues(None)
+
 
 if __name__ == "__main__":
     unittest.main()

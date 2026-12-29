@@ -18,7 +18,7 @@ class Factory:
         """
         class_name = date_time_values_type.__name__
         if class_name not in cls._date_time_values_types:
-            raise KeyError(f"Date and time values type: {class_name:s} not set.")
+            raise KeyError(f"Date and time values type: {class_name!s} not set.")
 
         del cls._date_time_values_types[class_name]
 
@@ -46,7 +46,7 @@ class Factory:
           KeyError: if date and time values is not registered.
         """
         if class_name not in cls._date_time_values_types:
-            raise KeyError(f"Date and time values type: {class_name:s} not set.")
+            raise KeyError(f"Date and time values type: {class_name!s} not set.")
 
         date_time_values_type = cls._date_time_values_types[class_name]
         return date_time_values_type(**kwargs)

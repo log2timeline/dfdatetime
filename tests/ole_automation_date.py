@@ -30,6 +30,10 @@ class OLEAutomationDateTest(unittest.TestCase):
         expected_normalized_timestamp = decimal.Decimal("-2209226400.00")
         normalized_timestamp = ole_automation_date_object._GetNormalizedTimestamp()
         self.assertEqual(normalized_timestamp, expected_normalized_timestamp)
+        self.assertEqual(
+            ole_automation_date_object._GetNormalizedTimestamp(),
+            expected_normalized_timestamp,
+        )
 
         ole_automation_date_object = ole_automation_date.OLEAutomationDate(
             timestamp=43044.480556
@@ -125,6 +129,11 @@ class OLEAutomationDateTest(unittest.TestCase):
                     ole_automation_date_object._timestamp, expected_timestamp
                 )
                 self.assertIsNone(ole_automation_date_object._time_zone_offset)
+
+        zeros = "0" * 305
+        huge_year_string = f"1{zeros:s}-01-01 00:00:00"
+        with self.assertRaises(ValueError):
+            ole_automation_date_object.CopyFromDateTimeString(huge_year_string)
 
     def testCopyToDateTimeString(self):
         """Tests the CopyToDateTimeString function."""

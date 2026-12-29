@@ -158,8 +158,7 @@ class GolangTime(interface.DateTimeValues):
 
         except (TypeError, struct.error) as exception:
             raise ValueError(
-                f"Unable to unpacked Golang time.Time timestamp with error: "
-                f"{exception!s}"
+                f"Unable to unpack Golang time.Time timestamp with error: {exception!s}"
             )
 
         if nanoseconds < 0 or nanoseconds >= definitions.NANOSECONDS_PER_SECOND:
@@ -210,6 +209,9 @@ class GolangTime(interface.DateTimeValues):
         seconds += self._GOLANG_TO_POSIX_BASE
 
         utc_seconds = seconds - ((time_zone_offset or 0) * 60)
+        if utc_seconds < definitions.INT64_MIN or utc_seconds > definitions.INT64_MAX:
+            raise ValueError("Date time value not supported.")
+
         if time_zone_offset == -1:
             raise ValueError("Unsupported time zone offset: -1.")
 
@@ -251,8 +253,6 @@ class GolangTime(interface.DateTimeValues):
             return None
 
         date_time_string = self._FormatTimestamp(local_seconds, self._EPOCH)
-        if date_time_string is None:
-            return None
 
         # Sub-minute offsets cannot be represented as [+-]hh:mm without losing
         # accuracy, so omit the offset suffix for those version 2 timestamps.
@@ -276,22 +276,12 @@ class GolangTime(interface.DateTimeValues):
         if not self._encoded_time_zone_offset_seconds:
             return super().CopyToDateTimeStringISO8601()
 
-        if (
-            self._number_of_seconds is None
-            or self._nanoseconds is None
-            or self._nanoseconds < 0
-            or self._nanoseconds >= definitions.NANOSECONDS_PER_SECOND
-        ):
-            return None
-
         offset_change = (self._time_zone_offset or 0) - self._encoded_time_zone_offset
         utc_seconds = self._number_of_seconds - (offset_change * 60)
         if utc_seconds < 0:
             return None
 
         date_time_string = self._FormatTimestamp(utc_seconds, self._EPOCH)
-        if date_time_string is None:
-            return None
 
         date_time_string = date_time_string.replace(" ", "T")
         return f"{date_time_string:s}.{self._nanoseconds:09d}+00:00"

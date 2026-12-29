@@ -275,7 +275,7 @@ def ParseTimeStringISO8601(time_string):
 
         seconds = ParseDigits(
             time_string[time_string_index : time_string_index + 2],
-            "Unable to parse day of seconds.",
+            "Unable to parse seconds.",
         )
 
         time_string_index += 2
@@ -285,11 +285,6 @@ def ParseTimeStringISO8601(time_string):
         if time_string[time_zone_string_index] in ("+", "-"):
             break
 
-        time_zone_string_index += 1
-
-    # The calculations that follow rely on the time zone string index
-    # to point beyond the string in case no time zone offset was defined.
-    if time_zone_string_index == time_string_length - 1:
         time_zone_string_index += 1
 
     if time_string_length > time_string_index and time_string[time_string_index] in (
@@ -314,10 +309,9 @@ def ParseTimeStringISO8601(time_string):
                 minutes = int(time_fraction)
                 time_fraction -= minutes
 
-            if seconds is None:
-                time_fraction *= 60
-                seconds = int(time_fraction)
-                time_fraction -= seconds
+            time_fraction *= 60
+            seconds = int(time_fraction)
+            time_fraction -= seconds
 
             time_fraction *= definitions.NANOSECONDS_PER_SECOND
             nanoseconds = int(time_fraction)
@@ -622,8 +616,6 @@ def _ParseRFCDateTimeSegments(string_segments, parse_year):
     day_of_month = ParseDigits(
         day_of_month_string, f"Invalid day of month: {day_of_month_string:s}."
     )
-    if day_of_month == 0:
-        raise ValueError(f"Invalid day of month: {day_of_month_string:s}.")
 
     month_string = string_segments[1]
 

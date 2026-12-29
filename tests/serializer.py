@@ -414,6 +414,10 @@ class SerializerTest(unittest.TestCase):
             json_dict = {"__class_name__": "UnknownType", "__type__": "DateTimeValues"}
             serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
 
+        with self.assertRaises(KeyError):
+            json_dict = {"__type__": "DateTimeValues"}
+            serializer.Serializer.ConvertJSONToDateTimeValues(json_dict)
+
         # Non-default precision round-trips through the serializer.
         filetime_object = filetime.Filetime(
             precision=definitions.PRECISION_1_HOUR, timestamp=0x01CB3A623D0A17CE
@@ -640,6 +644,25 @@ class SerializerTest(unittest.TestCase):
         )
         self.assertIsNone(roundtrip_empty_rfc2579.CopyToDateTimeString())
         self.assertEqual(roundtrip_empty_rfc2579.time_zone_offset, 60)
+
+        # RFC2579DateTime without a time zone offset preserves time_zone_offset=None.
+        local_rfc2579 = rfc2579_date_time.RFC2579DateTime()
+        local_rfc2579.CopyFromDateTimeString("2020-06-15 12:34:56.1")
+        local_rfc2579.is_local_time = True
+        json_dict = serializer.Serializer.ConvertDateTimeValuesToJSON(local_rfc2579)
+        roundtrip_local_rfc2579 = serializer.Serializer.ConvertJSONToDateTimeValues(
+            json_dict
+        )
+        self.assertIsNone(roundtrip_local_rfc2579.time_zone_offset)
+        self.assertTrue(roundtrip_local_rfc2579.is_local_time)
+        self.assertEqual(
+            roundtrip_local_rfc2579.CopyToDateTimeString(),
+            "2020-06-15 12:34:56.1",
+        )
+        self.assertEqual(
+            roundtrip_local_rfc2579.CopyToDateTimeStringISO8601(),
+            "2020-06-15T12:34:56.1",
+        )
 
         # TimeElementsWithFractionOfSecond round-trips with fraction and is_delta.
         fraction_object = time_elements.TimeElementsWithFractionOfSecond(

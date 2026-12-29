@@ -246,6 +246,14 @@ class SystemtimeTest(unittest.TestCase):
                     expected_date_time_string,
                 )
 
+        systemtime_object = systemtime.Systemtime(
+            system_time_tuple=(2010, 8, 4, 12, 20, 6, 31, 142), time_zone_offset=-60
+        )
+        self.assertEqual(
+            systemtime_object.CopyToDateTimeString(),
+            "2010-08-12 20:06:31.142-01:00",
+        )
+
         systemtime_object = systemtime.Systemtime()
 
         date_time_string = systemtime_object.CopyToDateTimeString()

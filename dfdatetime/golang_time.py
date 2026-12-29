@@ -254,7 +254,17 @@ class GolangTime(interface.DateTimeValues):
         if date_time_string is None:
             return None
 
-        return f"{date_time_string:s}.{self._nanoseconds:09d}"
+        # Sub-minute offsets cannot be represented as [+-]hh:mm without losing
+        # accuracy, so omit the offset suffix for those version 2 timestamps.
+        time_zone_offset_string = (
+            ""
+            if self._encoded_time_zone_offset_seconds
+            else self._FormatTimeZoneOffset()
+        )
+        return (
+            f"{date_time_string:s}.{self._nanoseconds:09d}"
+            f"{time_zone_offset_string:s}"
+        )
 
     def CopyToDateTimeStringISO8601(self):
         """Copies the Golang time value to an ISO 8601 date and time string.

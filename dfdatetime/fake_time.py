@@ -124,7 +124,8 @@ class FakeTime(interface.DateTimeValues):
         if self._microseconds is not None:
             date_time_string = ".".join([date_time_string, f"{self._microseconds:06d}"])
 
-        return date_time_string
+        time_zone_offset_string = self._FormatTimeZoneOffset()
+        return f"{date_time_string:s}{time_zone_offset_string:s}"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.

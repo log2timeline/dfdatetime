@@ -205,7 +205,8 @@ class GolangTest(unittest.TestCase):
         golang_time_object.CopyFromDateTimeString("2000-01-01 12:23:45+01:00")
         self.assertEqual(golang_time_object.CopyToPosixTimestamp(), 946725825)
         self.assertEqual(
-            golang_time_object.CopyToDateTimeString(), "2000-01-01 12:23:45.000000000"
+            golang_time_object.CopyToDateTimeString(),
+            "2000-01-01 12:23:45.000000000+01:00",
         )
 
         serializable_dict = golang_time_object.CopyToSerializableDict()
@@ -360,7 +361,7 @@ class GolangTest(unittest.TestCase):
         self.assertEqual(golang_time_object._time_zone_offset, 0)
 
         date_time_string = golang_time_object.CopyToDateTimeString()
-        self.assertEqual(date_time_string, "2000-01-01 12:23:45.567890000")
+        self.assertEqual(date_time_string, "2000-01-01 12:23:45.567890000+00:00")
 
         golang_timestamp = bytes.fromhex("010000000eafffe8d10000ddd5ffff")
         golang_time_object = golang_time.GolangTime(golang_timestamp=golang_timestamp)
@@ -369,6 +370,10 @@ class GolangTest(unittest.TestCase):
         self.assertEqual(golang_time_object._nanoseconds, 56789)
         self.assertEqual(golang_time_object._time_zone_offset, 0)
 
+        date_time_string = golang_time_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "2000-01-01 12:23:45.000056789+00:00")
+
+        golang_time_object.time_zone_offset = None
         date_time_string = golang_time_object.CopyToDateTimeString()
         self.assertEqual(date_time_string, "2000-01-01 12:23:45.000056789")
 

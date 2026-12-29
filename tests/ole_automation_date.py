@@ -164,6 +164,14 @@ class OLEAutomationDateTest(unittest.TestCase):
                     expected_date_time_string,
                 )
 
+        ole_automation_date_object = ole_automation_date.OLEAutomationDate(
+            time_zone_offset=120, timestamp=25569
+        )
+        self.assertEqual(
+            ole_automation_date_object.CopyToDateTimeString(),
+            "1970-01-01 00:00:00.000000+02:00",
+        )
+
         ole_automation_date_object = ole_automation_date.OLEAutomationDate()
 
         date_time_string = ole_automation_date_object.CopyToDateTimeString()

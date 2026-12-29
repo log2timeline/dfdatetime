@@ -427,9 +427,11 @@ class TimeElements(interface.DateTimeValues):
 
         year, month, day_of_month, hours, minutes, seconds = self._time_elements_tuple
 
+        time_zone_offset_string = self._FormatTimeZoneOffset()
         return (
             f"{year:04d}-{month:02d}-{day_of_month:02d} "
             f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+            f"{time_zone_offset_string:s}"
         )
 
     def CopyToSerializableDict(self):
@@ -689,9 +691,11 @@ class TimeElementsWithFractionOfSecond(TimeElements):
         precision_helper = precisions.PrecisionHelperFactory.CreatePrecisionHelper(
             self._precision
         )
-        return precision_helper.CopyToDateTimeString(
+        date_time_string = precision_helper.CopyToDateTimeString(
             self._time_elements_tuple, self._fraction_of_second
         )
+        time_zone_offset_string = self._FormatTimeZoneOffset()
+        return f"{date_time_string:s}{time_zone_offset_string:s}"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.

@@ -152,6 +152,28 @@ class PosixTimeTest(unittest.TestCase):
                     expected_date_time_string,
                 )
 
+        posix_time_object = posix_time.PosixTime(
+            time_zone_offset=120, timestamp=1281643591
+        )
+        self.assertEqual(
+            posix_time_object.CopyToDateTimeString(), "2010-08-12 20:06:31+02:00"
+        )
+
+        posix_time_object = posix_time.PosixTime(
+            time_zone_offset=-210, timestamp=1281643591
+        )
+        self.assertEqual(
+            posix_time_object.CopyToDateTimeString(), "2010-08-12 20:06:31-03:30"
+        )
+
+        posix_time_object = posix_time.PosixTimeInMicroseconds(
+            time_zone_offset=0, timestamp=1281643591546875
+        )
+        self.assertEqual(
+            posix_time_object.CopyToDateTimeString(),
+            "2010-08-12 20:06:31.546875+00:00",
+        )
+
         posix_time_object = posix_time.PosixTime()
 
         date_time_string = posix_time_object.CopyToDateTimeString()

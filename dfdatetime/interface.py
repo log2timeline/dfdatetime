@@ -544,6 +544,25 @@ class DateTimeValues:
             f"{hours:02d}:{minutes:02d}:{seconds:02d}"
         )
 
+    def _FormatTimeZoneOffset(self):
+        """Formats the time zone offset as [+-]hh:mm.
+
+        Returns:
+          str: time zone offset formatted as "[+-]hh:mm" or an empty string
+              if no time zone offset is set.
+        """
+        if self._time_zone_offset is None:
+            return ""
+
+        time_zone_offset_sign = "-" if self._time_zone_offset < 0 else "+"
+        time_zone_offset_hours, time_zone_offset_minutes = divmod(
+            abs(self._time_zone_offset), 60
+        )
+        return (
+            f"{time_zone_offset_sign:s}"
+            f"{time_zone_offset_hours:02d}:{time_zone_offset_minutes:02d}"
+        )
+
     def _GetDateValues(
         self, number_of_days, epoch_year, epoch_month, epoch_day_of_month
     ):
@@ -900,8 +919,9 @@ class DateTimeValues:
         """Copies the date time value to a date and time string.
 
         Returns:
-          str: date and time value formatted as: "YYYY-MM-DD hh:mm:ss.######" or
-              None if the timestamp cannot be copied to a date and time string.
+          str: date and time value formatted as:
+              "YYYY-MM-DD hh:mm:ss.######[+-]##:##" or None if the timestamp
+              cannot be copied to a date and time string.
         """
 
     def CopyToDateTimeStringISO8601(self):
@@ -915,17 +935,8 @@ class DateTimeValues:
         if date_time_string:
             date_time_string = date_time_string.replace(" ", "T")
 
-            if self._time_zone_offset is not None or not self.is_local_time:
-                time_zone_offset = self._time_zone_offset or 0
-                time_zone_offset_sign = "-" if time_zone_offset < 0 else "+"
-                time_zone_offset_hours, time_zone_offset_minutes = divmod(
-                    abs(time_zone_offset), 60
-                )
-
-                date_time_string = (
-                    f"{date_time_string:s}{time_zone_offset_sign:s}"
-                    f"{time_zone_offset_hours:02d}:{time_zone_offset_minutes:02d}"
-                )
+            if self._time_zone_offset is None and not self.is_local_time:
+                date_time_string = f"{date_time_string:s}+00:00"
 
         return date_time_string
 
@@ -1166,21 +1177,27 @@ class IntegerTimestamp(DateTimeValues):
 
         Returns:
           str: date and time value formatted as: "YYYY-MM-DD hh:mm:ss" with an
-              optional fractional part, or None if the timestamp is missing or
-              invalid.
+              optional fractional part and time zone offset, or None if the
+              timestamp is missing or invalid.
         """
         if not self._IsTimestampInBounds(self._timestamp):
             return None
 
         if self._TICKS_PER_SECOND == 1:
-            return self._FormatTimestamp(self._timestamp, self._EPOCH)
+            date_time_string = self._FormatTimestamp(self._timestamp, self._EPOCH)
+        else:
+            timestamp, subseconds = divmod(self._timestamp, self._TICKS_PER_SECOND)
+            date_time_string = self._FormatTimestamp(timestamp, self._EPOCH)
+            if date_time_string is not None:
+                date_time_string = (
+                    f"{date_time_string:s}.{subseconds:0{self._FRACTION_DIGITS:d}d}"
+                )
 
-        timestamp, subseconds = divmod(self._timestamp, self._TICKS_PER_SECOND)
-        date_time_string = self._FormatTimestamp(timestamp, self._EPOCH)
         if date_time_string is None:
             return None
 
-        return f"{date_time_string:s}.{subseconds:0{self._FRACTION_DIGITS:d}d}"
+        time_zone_offset_string = self._FormatTimeZoneOffset()
+        return f"{date_time_string:s}{time_zone_offset_string:s}"
 
     def CopyToSerializableDict(self):
         """Copies the date time value to a serializable dictionary.

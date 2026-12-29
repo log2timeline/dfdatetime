@@ -95,6 +95,12 @@ class FakeTimeTest(unittest.TestCase):
         self.assertEqual(date_time_string, "2010-08-12 21:06:31.546875")
 
         fake_time_object = fake_time.FakeTime()
+        fake_time_object.CopyFromDateTimeString("2010-08-12 21:06:31.546875+02:00")
+
+        date_time_string = fake_time_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "2010-08-12 21:06:31.546875+02:00")
+
+        fake_time_object = fake_time.FakeTime()
         fake_time_object._number_of_seconds = None
 
         date_time_string = fake_time_object.CopyToDateTimeString()

@@ -1403,6 +1403,18 @@ class TimeElementsTest(unittest.TestCase):
         date_time_string = time_elements_object.CopyToDateTimeString()
         self.assertEqual(date_time_string, "0000-08-12 20:06:31")
 
+        time_elements_object = time_elements.TimeElements(
+            time_elements_tuple=(2010, 8, 12, 20, 6, 31), time_zone_offset=120
+        )
+        date_time_string = time_elements_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "2010-08-12 20:06:31+02:00")
+
+        time_elements_object = time_elements.TimeElements(
+            time_elements_tuple=(2010, 8, 12, 20, 6, 31), time_zone_offset=-300
+        )
+        date_time_string = time_elements_object.CopyToDateTimeString()
+        self.assertEqual(date_time_string, "2010-08-12 20:06:31-05:00")
+
         time_elements_object = time_elements.TimeElements()
 
         date_time_string = time_elements_object.CopyToDateTimeString()
@@ -1874,6 +1886,8 @@ class TimeElementsWithFractionOfSeconds(unittest.TestCase):
             (definitions.PRECISION_100_MILLISECONDS, "2010-08-12 20:06:31.8"),
             (definitions.PRECISION_10_MILLISECONDS, "2010-08-12 20:06:31.87"),
             (definitions.PRECISION_100_NANOSECONDS, "2010-08-12 20:06:31.8741234"),
+            (definitions.PRECISION_1_MICROSECOND, "2010-08-12 20:06:31.874123+02:00"),
+            (definitions.PRECISION_1_MILLISECOND, "2010-08-12 20:06:31.874-05:30"),
         ):
             parsed = time_elements.TimeElementsWithFractionOfSecond(precision=precision)
             parsed.CopyFromDateTimeString(value)
